@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -11,7 +12,7 @@ const NAV_ITEMS = [
   { href: "/profile", label: "Profile", icon: "✋" },
 ];
 
-export default function BottomNav() {
+function BottomNavContent() {
   const pathname = usePathname();
 
   if (pathname === "/login" || pathname === "/signup") {
@@ -47,5 +48,13 @@ export default function BottomNav() {
         })}
       </div>
     </nav>
+  );
+}
+
+export default function BottomNav() {
+  return (
+    <Suspense fallback={null}>
+      <BottomNavContent />
+    </Suspense>
   );
 }

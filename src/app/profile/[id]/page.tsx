@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase";
@@ -25,7 +25,7 @@ type Reaction = {
   user_id: string;
 };
 
-export default function UserProfilePage() {
+function UserProfileContent() {
   const params = useParams();
   const targetId = typeof params?.id === "string" ? params.id : "";
   const supabase = useMemo(() => createClient(), []);
@@ -336,5 +336,21 @@ export default function UserProfilePage() {
         )}
       </div>
     </main>
+  );
+}
+
+export default function UserProfilePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#f8f6ef] px-4 py-8 text-[#373b35]">
+          <div className="mx-auto max-w-2xl rounded-3xl bg-[#fffefa] p-8 text-center text-sm text-[#85877d] shadow-sm">
+            Loading profile...
+          </div>
+        </main>
+      }
+    >
+      <UserProfileContent />
+    </Suspense>
   );
 }
