@@ -27,11 +27,6 @@ type Proof = {
   signedUrl: string;
 };
 
-type FocusProof = {
-  minutes: number;
-  completedAt: string;
-};
-
 const DAYS_OF_WEEK = [
   "Monday",
   "Tuesday",
@@ -68,21 +63,12 @@ function calculateStreak(dates: Set<string>, today: string) {
   return streak;
 }
 
-function getRequiredFocusMinutes(detail: string | null | undefined): number | null {
-  if (!detail) return null;
-  const match = detail.match(/Focus:\s*(\d+)\s*min/i);
-  if (!match) return null;
-  const mins = Number.parseInt(match[1], 10);
-  return !Number.isNaN(mins) && mins > 0 ? mins : null;
-}
-
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [proofs, setProofs] = useState<Proof[]>([]);
-  const [focusProofs, setFocusProofs] = useState<Record<string, FocusProof>>({});
   const [userId, setUserId] = useState<string | null>(null);
   const [today, setToday] = useState<string | null>(null);
 
@@ -199,14 +185,6 @@ export default function Home() {
     const now = new Date();
     setToday(getLocalDate(now));
     setTargetDay(now.toLocaleDateString("en-US", { weekday: "long" }));
-
-    try {
-      const raw = localStorage.getItem("highfive_focus_proofs");
-      if (raw) setFocusProofs(JSON.parse(raw));
-    } catch {
-      // ignore storage errors
-    }
-
     loadDashboard();
   }, [loadDashboard]);
 
@@ -311,18 +289,6 @@ export default function Home() {
       !proofs.some((proof) => proof.goal_id === goal.id)
     ) {
       setError("Upload photo or video proof before completing this competition goal.");
-      return;
-    }
-
-    const requiredFocus = getRequiredFocusMinutes(goal.detail);
-    const focusVerified =
-      !requiredFocus ||
-      (focusProofs[goal.id] && focusProofs[goal.id].minutes >= requiredFocus);
-
-    if (!goal.is_completed && requiredFocus && !focusVerified) {
-      setError(
-        `Complete your ${requiredFocus}-minute Focus session before marking this goal complete.`
-      );
       return;
     }
 
@@ -433,59 +399,46 @@ export default function Home() {
     ]);
 
     const goal = goals.find((g) => g.id === goalId);
-    const requiredFocus = goal ? getRequiredFocusMinutes(goal.detail) : null;
-    const focusVerified =
-      !requiredFocus ||
-      (focusProofs[goalId] && focusProofs[goalId].minutes >= requiredFocus);
 
     if (goal && goal.goal_type === "competition") {
-      if (focusVerified) {
-        // 1. Auto-complete the competition goal (auto-checks the box)
-        const { error: completeError } = await supabase
-          .from("goals")
-          .update({
-            is_completed: true,
-            completed_at: new Date().toISOString(),
-          })
-          .eq("id", goalId)
-          .eq("user_id", userId);
+      const { error: completeError } = await supabase
+        .from("goals")
+        .update({
+          is_completed: true,
+          completed_at: new Date().toISOString(),
+        })
+        .eq("id", goalId)
+        .eq("user_id", userId);
 
-        if (completeError) {
-          setError(completeError.message);
-        } else {
-          setGoals((previous) =>
-            previous.map((item) =>
-              item.id === goalId ? { ...item, is_completed: true } : item
-            )
-          );
-        }
-
-        // 2. Auto-check in for today so streak/weekly dots update
-        if (today && !checkedGoalIds.has(goalId)) {
-          const { data: checkinData } = await supabase
-            .from("goal_checkins")
-            .insert({
-              user_id: userId,
-              goal_id: goalId,
-              checkin_date: today,
-            })
-            .select("id, goal_id, checkin_date")
-            .single();
-
-          if (checkinData) {
-            setCheckins((previous) => [...previous, checkinData as Checkin]);
-          }
-        }
-
-        // 3. Auto-post to feed_posts without ON CONFLICT errors
-        const postError = await ensureFeedPostForGoal(goalId, goal.title, userId);
-        if (postError) {
-          setError(postError);
-        }
+      if (completeError) {
+        setError(completeError.message);
       } else {
-        setError(
-          `Proof uploaded! Now finish your ${requiredFocus}-minute Focus session to complete and share to your feed.`
+        setGoals((previous) =>
+          previous.map((item) =>
+            item.id === goalId ? { ...item, is_completed: true } : item
+          )
         );
+      }
+
+      if (today && !checkedGoalIds.has(goalId)) {
+        const { data: checkinData } = await supabase
+          .from("goal_checkins")
+          .insert({
+            user_id: userId,
+            goal_id: goalId,
+            checkin_date: today,
+          })
+          .select("id, goal_id, checkin_date")
+          .single();
+
+        if (checkinData) {
+          setCheckins((previous) => [...previous, checkinData as Checkin]);
+        }
+      }
+
+      const postError = await ensureFeedPostForGoal(goalId, goal.title, userId);
+      if (postError) {
+        setError(postError);
       }
     }
 
@@ -692,59 +645,44 @@ export default function Home() {
               />
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#89938b]">
-                    Type
-                  </label>
-                  <select
-                    value={goalType}
-                    onChange={(event) =>
-                      setGoalType(
-                        event.target.value as "personal" | "competition"
-                      )
-                    }
-                    className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
-                  >
-                    <option value="personal">Solo (no proof)</option>
-                    <option value="competition">Competition (proof)</option>
-                  </select>
-                </div>
+                <select
+                  value={goalType}
+                  onChange={(event) =>
+                    setGoalType(
+                      event.target.value as "personal" | "competition"
+                    )
+                  }
+                  className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                >
+                  <option value="personal">Solo (no proof)</option>
+                  <option value="competition">Competition (proof)</option>
+                </select>
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#89938b]">
-                    Category
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(event) => setCategory(event.target.value)}
-                    className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
-                  >
-                    <option>Personal</option>
-                    <option>School</option>
-                    <option>Health</option>
-                    <option>Fitness</option>
-                    <option>Career</option>
-                    <option>Hobbies</option>
-                    <option>Other</option>
-                  </select>
-                </div>
+                <select
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                >
+                  <option>Personal</option>
+                  <option>School</option>
+                  <option>Health</option>
+                  <option>Fitness</option>
+                  <option>Career</option>
+                  <option>Hobbies</option>
+                  <option>Other</option>
+                </select>
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#89938b]">
-                    Day
-                  </label>
-                  <select
-                    value={targetDay}
-                    onChange={(event) => setTargetDay(event.target.value)}
-                    className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
-                  >
-                    {DAYS_OF_WEEK.map((day) => (
-                      <option key={day} value={day}>
-                        {day}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <select
+                  value={targetDay}
+                  onChange={(event) => setTargetDay(event.target.value)}
+                  className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                >
+                  {DAYS_OF_WEEK.map((day) => (
+                    <option key={day} value={day}>
+                      {day}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#faf9f6] px-4 py-3">
@@ -811,12 +749,6 @@ export default function Home() {
                 );
                 const hasProof = goalProofs.length > 0;
 
-                const requiredFocus = getRequiredFocusMinutes(goal.detail);
-                const focusProof = focusProofs[goal.id];
-                const focusVerified =
-                  !requiredFocus ||
-                  (focusProof && focusProof.minutes >= requiredFocus);
-
                 return (
                   <article
                     key={goal.id}
@@ -871,28 +803,6 @@ export default function Home() {
                           </span>
                         </div>
 
-                        {requiredFocus && (
-                          <div className="mt-3 flex flex-wrap items-center gap-2">
-                            {focusVerified ? (
-                              <span className="rounded-full bg-[#e8eee7] px-3 py-1 text-xs font-semibold text-[#64836a]">
-                                ✓ Focus verified ({focusProof.minutes} min)
-                              </span>
-                            ) : (
-                              <>
-                                <span className="rounded-full bg-[#fff0ce] px-3 py-1 text-xs font-semibold text-[#92794e]">
-                                  Focus required ({requiredFocus} min)
-                                </span>
-                                <a
-                                  href={`/focus?goalId=${goal.id}&minutes=${requiredFocus}&title=${encodeURIComponent(goal.title)}`}
-                                  className="rounded-full bg-[#eee9f7] px-3 py-1 text-xs font-semibold text-[#7468B9] hover:bg-[#e5def2]"
-                                >
-                                  Start {requiredFocus}m Focus →
-                                </a>
-                              </>
-                            )}
-                          </div>
-                        )}
-
                         {goal.goal_type === "competition" && (
                           <div className="mt-4 rounded-2xl bg-[#faf9f6] p-4">
                             <p className="text-sm font-semibold">
@@ -900,9 +810,7 @@ export default function Home() {
                             </p>
                             <p className="mt-1 text-xs text-[#929990]">
                               {hasProof
-                                ? goal.is_completed
-                                  ? "Completed and shared to your feed."
-                                  : `Finish your ${requiredFocus}-minute Focus session to complete and share to your feed.`
+                                ? "Completed and shared to your feed."
                                 : "Upload a photo or video to auto-complete and share to your feed."}
                             </p>
 
@@ -925,9 +833,7 @@ export default function Home() {
                               <div key={proof.id} className="mt-3">
                                 {proof.signedUrl ? (
                                   proof.media_type === "image" ? (
-                                    proof.storage_path
-                                      .toLowerCase()
-                                      .endsWith(".heic") ? (
+                                    proof.storage_path.toLowerCase().endsWith(".heic") ? (
                                       <a
                                         href={proof.signedUrl}
                                         target="_blank"
@@ -1003,7 +909,10 @@ export default function Home() {
         </section>
 
         <footer className="mt-10 pb-5 text-center text-xs text-[#a4aaa3]">
-          Made for progress, not perfection. ✳
+          Made for progress, not perfection. ✳{" "}
+          <a href="/privacy" className="underline hover:text-[#34433a]">
+            Privacy Policy
+          </a>
         </footer>
       </div>
     </main>

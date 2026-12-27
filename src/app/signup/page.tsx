@@ -1,96 +1,116 @@
-
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase";
 
 export default function SignupPage() {
-  const [name, setName] = useState("");
+  const supabase = useMemo(() => createClient(), []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleSignup(event: FormEvent) {
+    event.preventDefault();
     setLoading(true);
+    setError("");
     setMessage("");
 
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signUp({
-      email,
+    const { error: signUpError } = await supabase.auth.signUp({
+      email: email.trim(),
       password,
-      options: {
-        data: { display_name: name },
-      },
     });
 
-    setLoading(false);
-
-    if (error) {
-      setMessage(error.message);
+    if (signUpError) {
+      setError(signUpError.message);
+      setLoading(false);
       return;
     }
 
-    setMessage(
-      "Account created! Check your email if confirmation is required."
-    );
+    setMessage("Account created! Check your email to confirm, or sign in now.");
+    setLoading(false);
   }
 
   return (
-    <main className="min-h-screen bg-[#faf8f2] flex items-center justify-center p-6">
-      <form
-        onSubmit={handleSignup}
-        className="w-full max-w-md rounded-3xl bg-white p-8 shadow-sm space-y-5"
-      >
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-[#354b3d]">highfive</h1>
-          <p className="mt-2 text-gray-500">Create your account</p>
+    <main className="flex min-h-screen items-center justify-center bg-[#f8f6ef] px-5 py-10 text-[#373b35]">
+      <div className="w-full max-w-md rounded-3xl bg-[#fffefa] p-8 shadow-sm">
+        <div className="mb-6 text-center">
+          <h1 className="text-3xl font-bold tracking-tight text-[#8276c9]">
+            highfive <span className="text-[#9bb89e]">✳</span>
+          </h1>
+          <p className="mt-1 text-sm text-[#89938b]">
+            Progress is better together. Create your free account.
+          </p>
         </div>
 
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Your name"
-          className="w-full rounded-xl border p-3"
-        />
+        <form onSubmit={handleSignup} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#64695e]">
+              Email
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+            />
+          </div>
 
-        <input
-          required
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email address"
-          className="w-full rounded-xl border p-3"
-        />
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#64695e]">
+              Password
+            </label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+            />
+          </div>
 
-        <input
-          required
-          type="password"
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password (at least 6 characters)"
-          className="w-full rounded-xl border p-3"
-        />
+          {error && (
+            <p className="rounded-xl bg-[#fceeee] p-3 text-xs text-[#b94c4c]">
+              {error}
+            </p>
+          )}
 
-        <button
-          disabled={loading}
-          className="w-full rounded-xl bg-[#a8c5a2] p-3 font-semibold text-[#263c2c] disabled:opacity-50"
-        >
-          {loading ? "Creating account..." : "Create account"}
-        </button>
+          {message && (
+            <p className="rounded-xl bg-[#eaf4eb] p-3 text-xs text-[#43835e]">
+              {message}
+            </p>
+          )}
 
-        {message && (
-          <p className="text-center text-sm text-gray-600">{message}</p>
-        )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-full bg-[#91ad96] py-3 text-sm font-bold text-white hover:bg-[#7e9c83] disabled:opacity-50"
+          >
+            {loading ? "Creating account..." : "Create account"}
+          </button>
+        </form>
 
-        <p className="text-center text-sm text-gray-500">
-          Already have an account? <a href="/login" className="underline">Log in</a>
+        <p className="mt-6 text-center text-sm text-[#85877d]">
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-[#7165b5] underline">
+            Sign in
+          </Link>
         </p>
-      </form>
+
+        <p className="mt-4 text-center text-xs text-[#a4aaa3]">
+          By signing up, you agree to our{" "}
+          <Link href="/privacy" className="underline hover:text-[#373b35]">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      </div>
     </main>
   );
 }

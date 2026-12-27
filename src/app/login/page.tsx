@@ -1,31 +1,29 @@
-
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase";
 
 export default function LoginPage() {
+  const supabase = useMemo(() => createClient(), []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleLogin(event: FormEvent) {
+    event.preventDefault();
     setLoading(true);
-    setMessage("");
+    setError("");
 
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
       password,
     });
 
-    setLoading(false);
-
-    if (error) {
-      setMessage(error.message);
+    if (signInError) {
+      setError(signInError.message);
+      setLoading(false);
       return;
     }
 
@@ -33,49 +31,74 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#faf8f2] flex items-center justify-center p-6">
-      <form
-        onSubmit={handleLogin}
-        className="w-full max-w-md rounded-3xl bg-white p-8 shadow-sm space-y-5"
-      >
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-[#354b3d]">highfive</h1>
-          <p className="mt-2 text-gray-500">Welcome back!</p>
+    <main className="flex min-h-screen items-center justify-center bg-[#f8f6ef] px-5 py-10 text-[#373b35]">
+      <div className="w-full max-w-md rounded-3xl bg-[#fffefa] p-8 shadow-sm">
+        <div className="mb-6 text-center">
+          <h1 className="text-3xl font-bold tracking-tight text-[#8276c9]">
+            highfive <span className="text-[#9bb89e]">✳</span>
+          </h1>
+          <p className="mt-1 text-sm text-[#89938b]">
+            Welcome back. Sign in to keep your streak going.
+          </p>
         </div>
 
-        <input
-          required
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email address"
-          className="w-full rounded-xl border p-3"
-        />
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#64695e]">
+              Email
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+            />
+          </div>
 
-        <input
-          required
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          className="w-full rounded-xl border p-3"
-        />
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#64695e]">
+              Password
+            </label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+            />
+          </div>
 
-        <button
-          disabled={loading}
-          className="w-full rounded-xl bg-[#a8c5a2] p-3 font-semibold text-[#263c2c] disabled:opacity-50"
-        >
-          {loading ? "Logging in..." : "Log in"}
-        </button>
+          {error && (
+            <p className="rounded-xl bg-[#fceeee] p-3 text-xs text-[#b94c4c]">
+              {error}
+            </p>
+          )}
 
-        {message && (
-          <p className="text-center text-sm text-red-600">{message}</p>
-        )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-full bg-[#91ad96] py-3 text-sm font-bold text-white hover:bg-[#7e9c83] disabled:opacity-50"
+          >
+            {loading ? "Signing in..." : "Sign in"}
+          </button>
+        </form>
 
-        <p className="text-center text-sm text-gray-500">
-          New to Highfive? <a href="/signup" className="underline">Sign up</a>
+        <p className="mt-6 text-center text-sm text-[#85877d]">
+          Don&apos;t have an account?{" "}
+          <Link href="/signup" className="font-semibold text-[#7165b5] underline">
+            Sign up
+          </Link>
         </p>
-      </form>
+
+        <p className="mt-4 text-center text-xs text-[#a4aaa3]">
+          <Link href="/privacy" className="underline hover:text-[#373b35]">
+            Privacy Policy
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }

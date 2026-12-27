@@ -221,6 +221,42 @@ export default function ProfilePage() {
     );
   }
 
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    window.location.href = "/login";
+  }
+
+  async function handleDeleteAccount() {
+    if (!profile) return;
+
+    const confirmed = window.confirm(
+      "Permanently delete your Highfive account, goals, posts, and uploaded proof? This cannot be undone."
+    );
+    if (!confirmed) return;
+
+    setError("");
+
+    const { data: userProofs } = await supabase
+      .from("goal_proofs")
+      .select("storage_path")
+      .eq("user_id", profile.id);
+
+    if (userProofs && userProofs.length > 0) {
+      const paths = userProofs.map((p) => p.storage_path);
+      await supabase.storage.from("goal-proofs").remove(paths);
+    }
+
+    const { error: deleteError } = await supabase.rpc("delete_my_account");
+
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
+
+    await supabase.auth.signOut();
+    window.location.href = "/login";
+  }
+
   function timeAgo(date: string) {
     const seconds = Math.floor(
       (Date.now() - new Date(date).getTime()) / 1000
@@ -241,11 +277,6 @@ export default function ProfilePage() {
     setError("");
     setMessage("");
     setEditing(true);
-  }
-
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    window.location.href = "/login";
   }
 
   if (loading) {
@@ -291,24 +322,25 @@ export default function ProfilePage() {
     <main style={pageStyle}>
       <div style={containerStyle}>
         {/* TOP NAVIGATION */}
-
         <div style={topBarStyle}>
           <a href="/" style={brandStyle}>
             highfive <span>✋</span>
           </a>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <a href="/" style={homeLinkStyle}>
               ← Dashboard
             </a>
             <button onClick={handleLogout} style={logoutButtonStyle}>
               Log out
             </button>
+            <button onClick={handleDeleteAccount} style={deleteAccountButtonStyle}>
+              Delete account
+            </button>
           </div>
         </div>
 
         {/* PROFILE HEADER */}
-
         <section style={profileHeaderStyle}>
           <div style={avatarStyle}>
             {profile.avatar_url ? (
@@ -344,11 +376,9 @@ export default function ProfilePage() {
         </section>
 
         {message && <p style={successStyle}>{message}</p>}
-
         {error && <p style={errorStyle}>{error}</p>}
 
         {/* PROFILE STATISTICS */}
-
         <section style={statsStyle}>
           <div style={statBoxStyle}>
             <strong style={statNumberStyle}>{posts.length}</strong>
@@ -371,7 +401,6 @@ export default function ProfilePage() {
         </section>
 
         {/* PROFILE TABS */}
-
         <div style={tabsStyle}>
           {["Posts", "About"].map((item) => (
             <button
@@ -392,7 +421,6 @@ export default function ProfilePage() {
         </div>
 
         {/* POSTS */}
-
         {tab === "Posts" ? (
           posts.length === 0 ? (
             <div style={emptyStyle}>
@@ -458,8 +486,13 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* EDIT PROFILE MODAL */}
+        <footer style={footerStyle}>
+          <a href="/privacy" style={privacyLinkStyle}>
+            Privacy Policy
+          </a>
+        </footer>
 
+        {/* EDIT PROFILE MODAL */}
         {editing && (
           <div style={modalStyle}>
             <div style={modalContentStyle}>
@@ -583,6 +616,17 @@ const logoutButtonStyle = {
   border: "none",
   background: "#F5F4EC",
   color: "#777C70",
+  padding: "8px 14px",
+  borderRadius: "10px",
+  fontSize: "13px",
+  fontWeight: "bold",
+  cursor: "pointer",
+};
+
+const deleteAccountButtonStyle = {
+  border: "none",
+  background: "#FCEEEE",
+  color: "#B94C4C",
   padding: "8px 14px",
   borderRadius: "10px",
   fontSize: "13px",
@@ -842,6 +886,17 @@ const aboutUsernameStyle = {
   borderTop: "1px solid #E5E2D9",
   color: "#8A83B9",
   fontSize: "13px",
+};
+
+const footerStyle = {
+  marginTop: "32px",
+  textAlign: "center" as const,
+};
+
+const privacyLinkStyle = {
+  fontSize: "12px",
+  color: "#92918B",
+  textDecoration: "underline",
 };
 
 const successStyle = {
