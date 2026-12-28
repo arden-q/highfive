@@ -1,88 +1,168 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase";
+
+function buildUsername(raw: string, email: string) {
+  const base = (raw.trim() || email.split("@")[0] || "member")
+    .toLowerCase()
+    .replace(/^@/, "")
+    .replace(/[^a-z0-9_]/g, "");
+  const suffix = Math.floor(1000 + Math.random() * 9000);
+  return raw.trim() ? base || `member${suffix}` : `${base || "member"}${suffix}`;
+}
 
 export default function SignupPage() {
   const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
+
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function handleSignup(event: FormEvent) {
-    event.preventDefault();
-    setLoading(true);
+  async function handleSignup(e: React.FormEvent) {
+    e.preventDefault();
     setError("");
     setMessage("");
 
-    const { error: signUpError } = await supabase.auth.signUp({
+    if (!email.trim() || !password) {
+      setError("Please enter both an email and password.");
+      return;
+    }
+
+    setLoading(true);
+
+    const cleanUsername = buildUsername(username, email);
+
+    const { data, error: signupError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
+      options: {
+        data: {
+          username: cleanUsername,
+          display_name: cleanUsername,
+        },
+      },
     });
 
-    if (signUpError) {
-      setError(signUpError.message);
+    if (signupError) {
+      setError(signupError.message);
       setLoading(false);
       return;
     }
 
-    setMessage("Account created! Check your email to confirm, or sign in now.");
+    // If email confirmation is off and the user is signed in immediately:
+    if (data.user && data.session) {
+      const { error: profileError } = await supabase.from("profiles").upsert({
+        id: data.user.id,
+        username: cleanUsername,
+        display_name: cleanUsername,
+      });
+
+      if (profileError) {
+        setError(profileError.message);
+        setLoading(false);
+        return;
+      }
+
+      router.push("/");
+      router.refresh();
+      return;
+    }
+
+    setMessage(
+      `Account created! Check your email to confirm your account. Your username will be @${cleanUsername}.`
+    );
     setLoading(false);
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f6ef] px-5 py-10 text-[#373b35]">
-      <div className="w-full max-w-md rounded-3xl bg-[#fffefa] p-8 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-hf-bg px-5 py-10 text-hf-text">
+      <div className="w-full max-w-md rounded-3xl border border-hf-border bg-hf-card p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-[#8276c9]">
-            highfive <span className="text-[#9bb89e]">✳</span>
-          </h1>
-          <p className="mt-1 text-sm text-[#89938b]">
-            Progress is better together. Create your free account.
+          <div className="inline-flex items-center gap-1.5">
+            <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+              highfive
+            </h1>
+            <Sparkles className="h-5 w-5 text-hf-primary" aria-hidden="true" />
+          </div>
+          <p className="mt-1.5 text-sm text-hf-secondary">
+            Create your account to start building momentum.
           </p>
         </div>
 
         <form onSubmit={handleSignup} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#64695e]">
+            <label
+              htmlFor="username"
+              className="mb-1.5 block text-xs font-semibold text-hf-secondary"
+            >
+              Username (optional — we&apos;ll make one if blank)
+            </label>
+            <input
+              id="username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="e.g. alex_goals"
+              autoComplete="username"
+              className="w-full rounded-xl border border-hf-border bg-hf-bg px-4 py-3 text-sm text-hf-text outline-none transition-colors focus:border-hf-primary"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="email"
+              className="mb-1.5 block text-xs font-semibold text-hf-secondary"
+            >
               Email
             </label>
             <input
+              id="email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+              autoComplete="email"
+              className="w-full rounded-xl border border-hf-border bg-hf-bg px-4 py-3 text-sm text-hf-text outline-none transition-colors focus:border-hf-primary"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#64695e]">
+            <label
+              htmlFor="password"
+              className="mb-1.5 block text-xs font-semibold text-hf-secondary"
+            >
               Password
             </label>
             <input
+              id="password"
               type="password"
               required
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+              autoComplete="new-password"
+              className="w-full rounded-xl border border-hf-border bg-hf-bg px-4 py-3 text-sm text-hf-text outline-none transition-colors focus:border-hf-primary"
             />
           </div>
 
           {error && (
-            <p className="rounded-xl bg-[#fceeee] p-3 text-xs text-[#b94c4c]">
+            <p className="rounded-xl bg-[var(--hf-danger-bg)] p-3 text-xs font-medium text-[var(--hf-danger)]">
               {error}
             </p>
           )}
 
           {message && (
-            <p className="rounded-xl bg-[#eaf4eb] p-3 text-xs text-[#43835e]">
+            <p className="rounded-xl border border-hf-border bg-hf-surface p-3 text-xs font-medium text-hf-deep">
               {message}
             </p>
           )}
@@ -90,25 +170,20 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-full bg-[#91ad96] py-3 text-sm font-bold text-white hover:bg-[#7e9c83] disabled:opacity-50"
+            className="w-full rounded-full bg-hf-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-hf-primary-hover disabled:opacity-60"
           >
             {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#85877d]">
+        <p className="mt-6 text-center text-sm text-hf-secondary">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-[#7165b5] underline">
-            Sign in
+          <Link
+            href="/login"
+            className="font-semibold text-hf-primary hover:underline"
+          >
+            Log in
           </Link>
-        </p>
-
-        <p className="mt-4 text-center text-xs text-[#a4aaa3]">
-          By signing up, you agree to our{" "}
-          <Link href="/privacy" className="underline hover:text-[#373b35]">
-            Privacy Policy
-          </Link>
-          .
         </p>
       </div>
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Sparkles, Pencil } from "lucide-react";
 import { createClient } from "../../lib/supabase";
 
 type Profile = {
@@ -23,15 +24,6 @@ type Reaction = {
   user_id: string;
 };
 
-type ProofItem = {
-  id: string;
-  goal_id: string;
-  goal_title: string;
-  storage_path: string;
-  media_type: "image" | "video";
-  signedUrl: string;
-};
-
 export default function ProfilePage() {
   const supabase = useMemo(() => createClient(), []);
 
@@ -40,7 +32,7 @@ export default function ProfilePage() {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<"Posts" | "Wins" | "About">("Posts");
+  const [tab, setTab] = useState("Posts");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +42,6 @@ export default function ProfilePage() {
   const [followingCount, setFollowingCount] = useState(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [proofs, setProofs] = useState<ProofItem[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -74,46 +65,30 @@ export default function ProfilePage() {
 
       setLoggedIn(true);
 
-      const [
-        profileResult,
-        followersResult,
-        followingResult,
-        postsResult,
-        proofsResult,
-        goalsResult,
-      ] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, username, display_name, bio, avatar_url")
-          .eq("id", user.id)
-          .maybeSingle(),
+      const [profileResult, followersResult, followingResult, postsResult] =
+        await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id, username, display_name, bio, avatar_url")
+            .eq("id", user.id)
+            .maybeSingle(),
 
-        supabase
-          .from("follows")
-          .select("id", { count: "exact", head: true })
-          .eq("following_id", user.id),
+          supabase
+            .from("follows")
+            .select("id", { count: "exact", head: true })
+            .eq("following_id", user.id),
 
-        supabase
-          .from("follows")
-          .select("id", { count: "exact", head: true })
-          .eq("follower_id", user.id),
+          supabase
+            .from("follows")
+            .select("id", { count: "exact", head: true })
+            .eq("follower_id", user.id),
 
-        supabase
-          .from("feed_posts")
-          .select("id, user_id, content, created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false }),
-
-        supabase
-          .from("goal_proofs")
-          .select("id, goal_id, storage_path, media_type")
-          .eq("user_id", user.id),
-
-        supabase
-          .from("goals")
-          .select("id, title")
-          .eq("user_id", user.id),
-      ]);
+          supabase
+            .from("feed_posts")
+            .select("id, user_id, content, created_at")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false }),
+        ]);
 
       if (!active) return;
 
@@ -153,32 +128,6 @@ export default function ProfilePage() {
         } else {
           setReactions([]);
         }
-      }
-
-      if (!proofsResult.error && proofsResult.data) {
-        const goalTitleMap: Record<string, string> = {};
-        for (const g of goalsResult.data || []) {
-          goalTitleMap[g.id] = g.title;
-        }
-
-        const loadedProofs = await Promise.all(
-          proofsResult.data.map(async (p) => {
-            const { data } = await supabase.storage
-              .from("goal-proofs")
-              .createSignedUrl(p.storage_path, 3600);
-
-            return {
-              id: p.id,
-              goal_id: p.goal_id,
-              goal_title: goalTitleMap[p.goal_id] || "Completed goal",
-              storage_path: p.storage_path,
-              media_type: p.media_type as "image" | "video",
-              signedUrl: data?.signedUrl || "",
-            };
-          })
-        );
-
-        if (active) setProofs(loadedProofs);
       }
 
       if (profileResult.error) {
@@ -335,7 +284,9 @@ export default function ProfilePage() {
     return (
       <main style={pageStyle}>
         <div style={containerStyle}>
-          <p style={{ color: "#777" }}>Loading your Highfive profile...</p>
+          <p style={{ color: "var(--hf-text-secondary)" }}>
+            Loading your Highfive profile...
+          </p>
         </div>
       </main>
     );
@@ -345,9 +296,13 @@ export default function ProfilePage() {
     return (
       <main style={pageStyle}>
         <div style={containerStyle}>
-          <h1 style={brandStyle}>highfive ✋</h1>
+          <h1 style={brandStyle}>
+            highfive <Sparkles size={18} color="var(--hf-primary)" />
+          </h1>
           <h2>Welcome to your profile</h2>
-          <p>Please sign in to view your profile.</p>
+          <p style={{ color: "var(--hf-text-secondary)" }}>
+            Please sign in to view your profile.
+          </p>
           <a href="/login" style={buttonStyle}>
             Sign In
           </a>
@@ -360,7 +315,9 @@ export default function ProfilePage() {
     return (
       <main style={pageStyle}>
         <div style={containerStyle}>
-          <h1 style={brandStyle}>highfive ✋</h1>
+          <h1 style={brandStyle}>
+            highfive <Sparkles size={18} color="var(--hf-primary)" />
+          </h1>
           <p>{error || "Your profile could not be loaded."}</p>
           <a href="/" style={buttonStyle}>
             Back to Home
@@ -376,7 +333,7 @@ export default function ProfilePage() {
         {/* TOP NAVIGATION */}
         <div style={topBarStyle}>
           <a href="/" style={brandStyle}>
-            highfive <span>✋</span>
+            highfive <Sparkles size={18} color="var(--hf-primary)" />
           </a>
 
           <div
@@ -412,7 +369,9 @@ export default function ProfilePage() {
                 style={avatarImageStyle}
               />
             ) : (
-              (profile.display_name ?? "?").charAt(0).toUpperCase()
+              (profile.display_name || profile.username || "?")
+                .charAt(0)
+                .toUpperCase()
             )}
           </div>
 
@@ -422,7 +381,10 @@ export default function ProfilePage() {
                 {profile.display_name || "Your Name"}
               </h1>
 
-              <span style={memberBadgeStyle}>✨ Highfive member</span>
+              <span style={memberBadgeStyle}>
+                <Sparkles size={12} />
+                Highfive member
+              </span>
             </div>
 
             <p style={usernameStyle}>@{profile.username || "username"}</p>
@@ -432,7 +394,8 @@ export default function ProfilePage() {
             </p>
 
             <button onClick={openEditor} style={editButtonStyle}>
-              ✎ Edit Profile
+              <Pencil size={13} />
+              Edit Profile
             </button>
           </div>
         </section>
@@ -443,8 +406,8 @@ export default function ProfilePage() {
         {/* PROFILE STATISTICS */}
         <section style={statsStyle}>
           <div style={statBoxStyle}>
-            <strong style={statNumberStyle}>{proofs.length}</strong>
-            <span style={statLabelStyle}>Wins</span>
+            <strong style={statNumberStyle}>{posts.length}</strong>
+            <span style={statLabelStyle}>Posts</span>
           </div>
 
           <div style={statDividerStyle} />
@@ -464,29 +427,34 @@ export default function ProfilePage() {
 
         {/* PROFILE TABS */}
         <div style={tabsStyle}>
-          {(["Posts", "Wins", "About"] as const).map((item) => (
+          {["Posts", "About"].map((item) => (
             <button
               key={item}
               onClick={() => setTab(item)}
               style={{
                 ...tabButtonStyle,
-                color: tab === item ? "#7468C9" : "#92918F",
+                color:
+                  tab === item
+                    ? "var(--hf-primary)"
+                    : "var(--hf-text-secondary)",
                 borderBottom:
                   tab === item
-                    ? "3px solid #A69AE9"
+                    ? "3px solid var(--hf-primary)"
                     : "3px solid transparent",
               }}
             >
-              {item === "Wins" ? `Wins (${proofs.length})` : item}
+              {item}
             </button>
           ))}
         </div>
 
-        {/* TAB CONTENT */}
+        {/* POSTS */}
         {tab === "Posts" ? (
           posts.length === 0 ? (
             <div style={emptyStyle}>
-              <div style={emptyIconStyle}>✋</div>
+              <div style={emptyIconStyle}>
+                <Sparkles size={32} />
+              </div>
               <h2 style={emptyTitleStyle}>
                 Your Highfive moments belong here
               </h2>
@@ -494,7 +462,7 @@ export default function ProfilePage() {
                 Your shared goals, achievements, and posts will show up here.
               </p>
               <a href="/feed" style={buttonStyle}>
-                Go to feed
+                Share your first update
               </a>
             </div>
           ) : (
@@ -522,82 +490,9 @@ export default function ProfilePage() {
 
                     <div style={postFooterStyle}>
                       <span style={highfiveBadgeStyle}>
-                        ✳ {count} {count === 1 ? "Highfive" : "Highfives"}
+                        <Sparkles size={13} />
+                        {count} {count === 1 ? "Highfive" : "Highfives"}
                       </span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )
-        ) : tab === "Wins" ? (
-          proofs.length === 0 ? (
-            <div style={emptyStyle}>
-              <div style={emptyIconStyle}>🏆</div>
-              <h2 style={emptyTitleStyle}>No proofs uploaded yet</h2>
-              <p style={emptyTextStyle}>
-                Complete a competition goal with a photo or video to showcase
-                your wins here.
-              </p>
-              <a href="/" style={buttonStyle}>
-                Go to dashboard
-              </a>
-            </div>
-          ) : (
-            <div style={winsGridStyle}>
-              {proofs.map((proof) => {
-                const isHeic = proof.storage_path
-                  .toLowerCase()
-                  .endsWith(".heic");
-
-                return (
-                  <article key={proof.id} style={winCardStyle}>
-                    <div style={winMediaWrapStyle}>
-                      {!proof.signedUrl ? (
-                        <p style={winFallbackStyle}>Preview unavailable</p>
-                      ) : proof.media_type === "image" && isHeic ? (
-                        <a
-                          href={proof.signedUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={heicLinkStyle}
-                        >
-                          📸 Open HEIC proof →
-                        </a>
-                      ) : proof.media_type === "image" ? (
-                        <a
-                          href={proof.signedUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{ display: "block", width: "100%", height: "100%" }}
-                        >
-                          <img
-                            src={proof.signedUrl}
-                            alt={proof.goal_title}
-                            style={winImageStyle}
-                          />
-                        </a>
-                      ) : (
-                        <video
-                          src={proof.signedUrl}
-                          controls
-                          style={winImageStyle}
-                        />
-                      )}
-                    </div>
-
-                    <div style={winFooterStyle}>
-                      <p style={winTitleStyle}>{proof.goal_title}</p>
-                      {proof.signedUrl && (
-                        <a
-                          href={proof.signedUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={openProofLinkStyle}
-                        >
-                          Open full proof →
-                        </a>
-                      )}
                     </div>
                   </article>
                 );
@@ -704,23 +599,26 @@ export default function ProfilePage() {
   );
 }
 
-/* HIGHFIVE DESIGN */
+/* HIGHFIVE BLUE THEME DESIGN */
+
+const fontSans = "var(--font-geist-sans), system-ui, sans-serif";
 
 const pageStyle = {
   minHeight: "100vh",
-  background: "#F8F6EF",
-  color: "#373B35",
-  padding: "30px 18px 80px",
-  fontFamily: "Arial, sans-serif",
+  background: "var(--hf-bg)",
+  color: "var(--hf-text)",
+  padding: "30px 18px 96px",
+  fontFamily: fontSans,
 };
 
 const containerStyle = {
   maxWidth: "900px",
   margin: "0 auto",
-  background: "#FFFEFA",
+  background: "var(--hf-card)",
+  border: "1px solid var(--hf-border)",
   borderRadius: "26px",
   padding: "32px",
-  boxShadow: "0 8px 35px rgba(70, 75, 60, 0.06)",
+  boxShadow: "0 8px 35px rgba(23, 74, 133, 0.06)",
 };
 
 const topBarStyle = {
@@ -730,55 +628,60 @@ const topBarStyle = {
   flexWrap: "wrap" as const,
   gap: "15px",
   paddingBottom: "22px",
-  borderBottom: "1px solid #F0EEE6",
+  borderBottom: "1px solid var(--hf-border)",
 };
 
 const brandStyle = {
-  color: "#8276C9",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "6px",
+  color: "var(--hf-primary)",
   fontSize: "25px",
-  fontWeight: "bold",
+  fontWeight: 700,
   textDecoration: "none",
-  letterSpacing: "-1px",
+  letterSpacing: "-0.03em",
+  fontFamily: fontSans,
 };
 
 const homeLinkStyle = {
-  color: "#777C70",
+  color: "var(--hf-text-secondary)",
   textDecoration: "none",
   fontSize: "14px",
-  fontWeight: "bold",
+  fontWeight: 600,
 };
 
 const logoutButtonStyle = {
-  border: "none",
-  background: "#F5F4EC",
-  color: "#777C70",
+  border: "1px solid var(--hf-border)",
+  background: "var(--hf-surface)",
+  color: "var(--hf-deep)",
   padding: "8px 14px",
   borderRadius: "10px",
   fontSize: "13px",
-  fontWeight: "bold",
+  fontWeight: 600,
   cursor: "pointer",
 };
 
 const deleteAccountButtonStyle = {
   border: "none",
-  background: "#FCEEEE",
-  color: "#B94C4C",
+  background: "var(--hf-danger-bg)",
+  color: "var(--hf-danger)",
   padding: "8px 14px",
   borderRadius: "10px",
   fontSize: "13px",
-  fontWeight: "bold",
+  fontWeight: 600,
   cursor: "pointer",
 };
 
 const buttonStyle = {
   display: "inline-block",
   marginTop: "12px",
-  background: "#EAE6F8",
-  color: "#7165B5",
+  background: "var(--hf-surface)",
+  color: "var(--hf-deep)",
+  border: "1px solid var(--hf-border)",
   textDecoration: "none",
   padding: "11px 19px",
   borderRadius: "12px",
-  fontWeight: "bold",
+  fontWeight: 600,
   fontSize: "13px",
 };
 
@@ -795,14 +698,14 @@ const avatarStyle = {
   height: "125px",
   minWidth: "125px",
   borderRadius: "50%",
-  background: "linear-gradient(135deg, #B8D5C0, #C9BDF0)",
+  background: "linear-gradient(135deg, #398beb, #174a85)",
   display: "grid",
   placeItems: "center",
   overflow: "hidden",
   color: "#FFFFFF",
   fontSize: "48px",
-  fontWeight: "bold",
-  border: "5px solid #F3F0E7",
+  fontWeight: 700,
+  border: "5px solid var(--hf-surface)",
 };
 
 const avatarImageStyle = {
@@ -824,42 +727,51 @@ const nameRowStyle = {
 };
 
 const nameStyle = {
+  fontFamily: fontSans,
   fontSize: "28px",
+  fontWeight: 700,
   margin: "0",
-  color: "#373B35",
-  letterSpacing: "-0.8px",
+  color: "var(--hf-text)",
+  letterSpacing: "-0.02em",
 };
 
 const memberBadgeStyle = {
-  background: "#F2EFFB",
-  color: "#8174C4",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "5px",
+  background: "var(--hf-surface)",
+  color: "var(--hf-primary)",
+  border: "1px solid var(--hf-border)",
   borderRadius: "20px",
   padding: "6px 11px",
   fontSize: "11px",
-  fontWeight: "bold",
+  fontWeight: 600,
 };
 
 const usernameStyle = {
-  color: "#92918B",
+  color: "var(--hf-text-secondary)",
   margin: "7px 0",
   fontSize: "14px",
 };
 
 const bioStyle = {
-  color: "#65695F",
+  color: "var(--hf-text)",
   lineHeight: 1.6,
   fontSize: "14px",
   margin: "12px 0 17px",
 };
 
 const editButtonStyle = {
-  background: "#EAE6F8",
-  color: "#7165B5",
-  border: "none",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "6px",
+  background: "var(--hf-surface)",
+  color: "var(--hf-deep)",
+  border: "1px solid var(--hf-border)",
   padding: "11px 19px",
   borderRadius: "12px",
   cursor: "pointer",
-  fontWeight: "bold",
+  fontWeight: 600,
   fontSize: "13px",
 };
 
@@ -867,7 +779,8 @@ const statsStyle = {
   display: "flex",
   alignItems: "center",
   justifyContent: "space-around",
-  background: "#F5F4EC",
+  background: "var(--hf-surface)",
+  border: "1px solid var(--hf-border)",
   borderRadius: "18px",
   padding: "20px 10px",
   marginBottom: "30px",
@@ -883,24 +796,25 @@ const statBoxStyle = {
 
 const statNumberStyle = {
   fontSize: "23px",
-  color: "#7468B9",
+  fontWeight: 700,
+  color: "var(--hf-primary)",
 };
 
 const statLabelStyle = {
   fontSize: "12px",
-  color: "#85877D",
+  color: "var(--hf-text-secondary)",
 };
 
 const statDividerStyle = {
   width: "1px",
   height: "35px",
-  background: "#E3E1D8",
+  background: "var(--hf-border)",
 };
 
 const tabsStyle = {
   display: "flex",
-  gap: "28px",
-  borderBottom: "1px solid #EEECE5",
+  gap: "32px",
+  borderBottom: "1px solid var(--hf-border)",
 };
 
 const tabButtonStyle = {
@@ -909,7 +823,7 @@ const tabButtonStyle = {
   background: "transparent",
   cursor: "pointer",
   fontSize: "14px",
-  fontWeight: "bold",
+  fontWeight: 600,
 };
 
 const postsListStyle = {
@@ -920,7 +834,8 @@ const postsListStyle = {
 };
 
 const postCardStyle = {
-  background: "#F5F4EC",
+  background: "var(--hf-surface)",
+  border: "1px solid var(--hf-border)",
   borderRadius: "18px",
   padding: "20px",
 };
@@ -933,13 +848,13 @@ const postHeaderStyle = {
 
 const postTimeStyle = {
   fontSize: "12px",
-  color: "#92918B",
+  color: "var(--hf-text-secondary)",
 };
 
 const deletePostButtonStyle = {
   border: "none",
   background: "transparent",
-  color: "#92918B",
+  color: "var(--hf-text-secondary)",
   fontSize: "12px",
   cursor: "pointer",
 };
@@ -948,83 +863,23 @@ const postContentStyle = {
   margin: "14px 0",
   fontSize: "14px",
   lineHeight: 1.6,
-  color: "#373B35",
+  color: "var(--hf-text)",
   whiteSpace: "pre-wrap" as const,
   wordBreak: "break-word" as const,
 };
 
 const postFooterStyle = {
   paddingTop: "10px",
-  borderTop: "1px solid #E8E5DC",
+  borderTop: "1px solid var(--hf-border)",
 };
 
 const highfiveBadgeStyle = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "5px",
   fontSize: "12px",
-  fontWeight: "bold",
-  color: "#64836A",
-};
-
-const winsGridStyle = {
-  marginTop: "22px",
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-  gap: "16px",
-};
-
-const winCardStyle = {
-  background: "#F5F4EC",
-  borderRadius: "18px",
-  overflow: "hidden",
-  display: "flex",
-  flexDirection: "column" as const,
-};
-
-const winMediaWrapStyle = {
-  width: "100%",
-  height: "190px",
-  background: "#EAE7DE",
-  display: "grid",
-  placeItems: "center",
-  overflow: "hidden",
-};
-
-const winImageStyle = {
-  width: "100%",
-  height: "100%",
-  objectFit: "cover" as const,
-};
-
-const winFallbackStyle = {
-  fontSize: "12px",
-  color: "#85877D",
-};
-
-const heicLinkStyle = {
-  fontSize: "12px",
-  fontWeight: "bold",
-  color: "#7468B9",
-  textDecoration: "none",
-  background: "#FFFEFA",
-  padding: "8px 12px",
-  borderRadius: "10px",
-};
-
-const winFooterStyle = {
-  padding: "12px 14px",
-};
-
-const winTitleStyle = {
-  margin: "0 0 4px",
-  fontSize: "13px",
-  fontWeight: "bold",
-  color: "#373B35",
-};
-
-const openProofLinkStyle = {
-  fontSize: "11px",
-  fontWeight: "bold",
-  color: "#7468B9",
-  textDecoration: "none",
+  fontWeight: 600,
+  color: "var(--hf-primary)",
 };
 
 const emptyStyle = {
@@ -1036,21 +891,22 @@ const emptyIconStyle = {
   width: "75px",
   height: "75px",
   borderRadius: "25px",
-  background: "#F0EDF9",
-  color: "#8D80CD",
+  background: "var(--hf-surface)",
+  color: "var(--hf-primary)",
+  border: "1px solid var(--hf-border)",
   display: "grid",
   placeItems: "center",
-  fontSize: "35px",
   margin: "0 auto 20px",
 };
 
 const emptyTitleStyle = {
-  color: "#484C43",
+  color: "var(--hf-text)",
   fontSize: "19px",
+  fontWeight: 700,
 };
 
 const emptyTextStyle = {
-  color: "#92918B",
+  color: "var(--hf-text-secondary)",
   fontSize: "14px",
   lineHeight: 1.6,
 };
@@ -1058,33 +914,36 @@ const emptyTextStyle = {
 const aboutCardStyle = {
   marginTop: "25px",
   padding: "25px",
-  background: "#F5F4EC",
+  background: "var(--hf-surface)",
+  border: "1px solid var(--hf-border)",
   borderRadius: "18px",
 };
 
 const aboutLabelStyle = {
-  color: "#9185CB",
+  color: "var(--hf-primary)",
   fontSize: "11px",
-  fontWeight: "bold",
+  fontWeight: 700,
   letterSpacing: "1.5px",
 };
 
 const aboutTitleStyle = {
-  color: "#484C43",
+  color: "var(--hf-text)",
   fontSize: "22px",
+  fontWeight: 700,
 };
 
 const aboutTextStyle = {
-  color: "#777A70",
+  color: "var(--hf-text-secondary)",
   lineHeight: 1.7,
 };
 
 const aboutUsernameStyle = {
   marginTop: "20px",
   paddingTop: "15px",
-  borderTop: "1px solid #E5E2D9",
-  color: "#8A83B9",
+  borderTop: "1px solid var(--hf-border)",
+  color: "var(--hf-deep)",
   fontSize: "13px",
+  fontWeight: 500,
 };
 
 const footerStyle = {
@@ -1094,21 +953,22 @@ const footerStyle = {
 
 const privacyLinkStyle = {
   fontSize: "12px",
-  color: "#92918B",
+  color: "var(--hf-text-secondary)",
   textDecoration: "underline",
 };
 
 const successStyle = {
-  color: "#43835E",
-  background: "#EAF4EB",
+  color: "var(--hf-deep)",
+  background: "var(--hf-surface)",
+  border: "1px solid var(--hf-border)",
   padding: "12px",
   borderRadius: "10px",
   fontSize: "13px",
 };
 
 const errorStyle = {
-  color: "#B94C4C",
-  background: "#FCEEEE",
+  color: "var(--hf-danger)",
+  background: "var(--hf-danger-bg)",
   padding: "12px",
   borderRadius: "10px",
   fontSize: "13px",
@@ -1117,7 +977,7 @@ const errorStyle = {
 const modalStyle = {
   position: "fixed" as const,
   inset: 0,
-  background: "rgba(42, 45, 39, 0.45)",
+  background: "rgba(11, 20, 36, 0.55)",
   display: "grid",
   placeItems: "center",
   padding: "18px",
@@ -1125,13 +985,14 @@ const modalStyle = {
 };
 
 const modalContentStyle = {
-  background: "#FFFEFA",
+  background: "var(--hf-card)",
+  border: "1px solid var(--hf-border)",
   padding: "30px",
   borderRadius: "23px",
   width: "100%",
   maxWidth: "430px",
   boxSizing: "border-box" as const,
-  boxShadow: "0 15px 60px rgba(0,0,0,0.12)",
+  boxShadow: "0 15px 60px rgba(0,0,0,0.18)",
 };
 
 const modalHeaderStyle = {
@@ -1144,20 +1005,21 @@ const modalHeaderStyle = {
 const modalEyebrowStyle = {
   fontSize: "10px",
   letterSpacing: "2px",
-  color: "#9588CA",
-  fontWeight: "bold",
+  color: "var(--hf-primary)",
+  fontWeight: 700,
 };
 
 const modalTitleStyle = {
   margin: "5px 0 0",
   fontSize: "24px",
-  color: "#393D35",
+  fontWeight: 700,
+  color: "var(--hf-text)",
 };
 
 const closeButtonStyle = {
-  border: "none",
-  background: "#F2F0E9",
-  color: "#777",
+  border: "1px solid var(--hf-border)",
+  background: "var(--hf-surface)",
+  color: "var(--hf-text-secondary)",
   borderRadius: "50%",
   width: "35px",
   height: "35px",
@@ -1168,8 +1030,8 @@ const closeButtonStyle = {
 const labelStyle = {
   display: "block",
   fontSize: "13px",
-  fontWeight: "bold",
-  color: "#64695E",
+  fontWeight: 600,
+  color: "var(--hf-text)",
   marginBottom: "7px",
 };
 
@@ -1179,41 +1041,41 @@ const inputStyle = {
   boxSizing: "border-box" as const,
   padding: "13px",
   marginBottom: "20px",
-  border: "1px solid #E8E5DC",
-  background: "#FAF9F4",
+  border: "1px solid var(--hf-border)",
+  background: "var(--hf-bg)",
   borderRadius: "11px",
   fontSize: "14px",
-  color: "#373B35",
-  outlineColor: "#A69AE9",
+  color: "var(--hf-text)",
+  outlineColor: "var(--hf-primary)",
+  fontFamily: fontSans,
 };
 
 const textareaStyle = {
   ...inputStyle,
   height: "95px",
   resize: "vertical" as const,
-  fontFamily: "Arial, sans-serif",
 };
 
 const saveButtonStyle = {
   width: "100%",
-  background: "#9184CF",
-  color: "white",
+  background: "var(--hf-primary)",
+  color: "#FFFFFF",
   border: "none",
   padding: "14px",
   borderRadius: "12px",
-  fontWeight: "bold",
+  fontWeight: 600,
   fontSize: "14px",
   cursor: "pointer",
 };
 
 const cancelButtonStyle = {
   width: "100%",
-  background: "#F0EFE9",
-  color: "#77796F",
-  border: "none",
+  background: "var(--hf-surface)",
+  color: "var(--hf-deep)",
+  border: "1px solid var(--hf-border)",
   padding: "13px",
   borderRadius: "12px",
-  fontWeight: "bold",
+  fontWeight: 600,
   marginTop: "10px",
   cursor: "pointer",
 };

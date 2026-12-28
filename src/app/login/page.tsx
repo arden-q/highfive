@@ -31,13 +31,13 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f6ef] px-5 py-10 text-[#373b35]">
-      <div className="w-full max-w-md rounded-3xl bg-[#fffefa] p-8 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-hf-bg px-5 py-10 text-hf-text">
+      <div className="w-full max-w-md rounded-3xl bg-hf-card p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-[#8276c9]">
-            highfive <span className="text-[#9bb89e]">✳</span>
+          <h1 className="text-3xl font-bold tracking-tight text-hf-primary">
+            highfive <span className="text-hf-primary">✳</span>
           </h1>
-          <p className="mt-1 text-sm text-[#89938b]">
+          <p className="mt-1 text-sm text-hf-secondary">
             Welcome back. Sign in to keep your streak going.
           </p>
         </div>
@@ -53,7 +53,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+              className="w-full rounded-xl border border-hf-border bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-hf-primary"
             />
           </div>
 
@@ -67,7 +67,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-xl border border-[#e8e5dc] bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+              className="w-full rounded-xl border border-hf-border bg-[#faf9f4] px-4 py-3 text-sm outline-none focus:border-hf-primary"
             />
           </div>
 
@@ -80,21 +80,21 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-full bg-[#91ad96] py-3 text-sm font-bold text-white hover:bg-[#7e9c83] disabled:opacity-50"
+            className="w-full rounded-full bg-hf-primary py-3 text-sm font-bold text-white hover:bg-hf-primary-hover disabled:opacity-50"
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#85877d]">
+        <p className="mt-6 text-center text-sm text-hf-secondary">
           Don&apos;t have an account?{" "}
-          <Link href="/signup" className="font-semibold text-[#7165b5] underline">
+          <Link href="/signup" className="font-semibold text-hf-primary underline">
             Sign up
           </Link>
         </p>
 
         <p className="mt-4 text-center text-xs text-[#a4aaa3]">
-          <Link href="/privacy" className="underline hover:text-[#373b35]">
+          <Link href="/privacy" className="underline hover:text-hf-text">
             Privacy Policy
           </Link>
         </p>

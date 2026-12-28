@@ -159,14 +159,14 @@ export default function PersonalGoalModal({
       onClick={onClose}
     >
       <div
-        className="hf-animate-modal max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-[#fffefa] p-6 shadow-xl sm:p-8"
+        className="hf-animate-modal max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-hf-card p-6 shadow-xl sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#f0eee6] pb-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#eee9f7] px-3 py-1 text-xs font-semibold text-[#7468B9]">
+              <span className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-primary">
                 {goal.category || "Personal"}
               </span>
               {goal.weekly_commitment && (
@@ -176,11 +176,11 @@ export default function PersonalGoalModal({
                 </span>
               )}
             </div>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#34433a]">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-hf-text">
               {goal.title}
             </h2>
             {totalCount > 0 && (
-              <p className="mt-1 text-sm text-[#718477]">
+              <p className="mt-1 text-sm text-hf-secondary">
                 {completedCount}/{totalCount} {unitLabel}
               </p>
             )}
@@ -204,8 +204,8 @@ export default function PersonalGoalModal({
 
         {/* Why it matters & Next action */}
         <section className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl bg-[#f8f6ef] p-4">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#89938b]">
+          <div className="rounded-2xl bg-hf-bg p-4">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-hf-secondary">
               Why it matters
             </label>
             <textarea
@@ -213,12 +213,12 @@ export default function PersonalGoalModal({
               onChange={(e) => setWhyText(e.target.value)}
               placeholder="Your personal reason for pursuing this..."
               rows={2}
-              className="mt-1.5 w-full resize-none rounded-xl border border-[#e8e5dc] bg-white px-3 py-2 text-sm text-[#34433a] outline-none focus:border-[#91ad96]"
+              className="mt-1.5 w-full resize-none rounded-xl border border-hf-border bg-white px-3 py-2 text-sm text-hf-text outline-none focus:border-hf-primary"
             />
           </div>
 
-          <div className="rounded-2xl bg-[#f8f6ef] p-4">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#89938b]">
+          <div className="rounded-2xl bg-hf-bg p-4">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-hf-secondary">
               Next action
             </label>
             <textarea
@@ -226,7 +226,7 @@ export default function PersonalGoalModal({
               onChange={(e) => setNextActionText(e.target.value)}
               placeholder="What is the very next step you'll take?"
               rows={2}
-              className="mt-1.5 w-full resize-none rounded-xl border border-[#e8e5dc] bg-white px-3 py-2 text-sm text-[#34433a] outline-none focus:border-[#91ad96]"
+              className="mt-1.5 w-full resize-none rounded-xl border border-hf-border bg-white px-3 py-2 text-sm text-hf-text outline-none focus:border-hf-primary"
             />
           </div>
         </section>
@@ -242,7 +242,7 @@ export default function PersonalGoalModal({
               onChange={(e) =>
                 setMeasurementType(e.target.value as Goal["measurement_type"])
               }
-              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-[#91ad96]"
+              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-hf-primary"
             >
               {MEASUREMENT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -260,7 +260,7 @@ export default function PersonalGoalModal({
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-[#91ad96]"
+              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-hf-primary"
             />
           </div>
 
@@ -275,14 +275,14 @@ export default function PersonalGoalModal({
               value={weeklyCommitment}
               onChange={(e) => setWeeklyCommitment(e.target.value)}
               placeholder="e.g. 4"
-              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-[#91ad96]"
+              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-hf-primary"
             />
           </div>
 
           <button
             onClick={handleSaveDetails}
             disabled={savingMeta}
-            className="rounded-xl bg-[#91ad96] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#7e9c83] disabled:opacity-60"
+            className="rounded-xl bg-hf-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-60"
           >
             {savingMeta ? "Saving..." : "Save details"}
           </button>
@@ -291,8 +291,8 @@ export default function PersonalGoalModal({
         {/* Milestones */}
         <section className="mt-7">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-[#34433a]">Milestones</h3>
-            <span className="text-xs text-[#89938b]">
+            <h3 className="text-base font-bold text-hf-text">Milestones</h3>
+            <span className="text-xs text-hf-secondary">
               Tap status to update progress
             </span>
           </div>
@@ -305,7 +305,7 @@ export default function PersonalGoalModal({
                   title={`${m.title} — ${STATUS_LABEL[m.status]}`}
                   className={`h-2.5 flex-1 min-w-[20px] rounded-full transition-all duration-500 ease-out ${
                     m.status === "completed"
-                      ? "hf-animate-milestone bg-[#91ad96]"
+                      ? "hf-animate-milestone bg-hf-primary"
                       : m.status === "in_progress"
                         ? "bg-[#e9d294]"
                         : "bg-[#ebe8e0]"
@@ -320,14 +320,14 @@ export default function PersonalGoalModal({
             {upcomingMilestones.map((m) => (
               <div
                 key={m.id}
-                className="flex items-center gap-3 rounded-2xl border border-[#eeeae3] bg-white p-3 transition hover:border-[#d9dfd6]"
+                className="flex items-center gap-3 rounded-2xl border border-hf-border bg-white p-3 transition hover:border-[#d9dfd6]"
               >
                 <button
                   onClick={() => handleCycleStatus(m)}
                   className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition active:scale-[0.97] ${
                     m.status === "in_progress"
-                      ? "bg-[#fff0ce] text-[#92794e]"
-                      : "bg-[#f3f1ed] text-[#777c70] hover:bg-[#e8eee7]"
+                      ? "bg-hf-surface text-[#92794e]"
+                      : "bg-hf-surface text-[#777c70] hover:bg-hf-surface"
                   }`}
                 >
                   {STATUS_LABEL[m.status]}
@@ -338,17 +338,17 @@ export default function PersonalGoalModal({
                     <input
                       value={editingMilestoneTitle}
                       onChange={(e) => setEditingMilestoneTitle(e.target.value)}
-                      className="flex-1 rounded-lg border border-[#e5e2d9] px-2 py-1 text-sm outline-none focus:border-[#91ad96]"
+                      className="flex-1 rounded-lg border border-[#e5e2d9] px-2 py-1 text-sm outline-none focus:border-hf-primary"
                     />
                     <button
                       onClick={() => handleSaveMilestoneEdit(m.id)}
-                      className="text-xs font-semibold text-[#718477]"
+                      className="text-xs font-semibold text-hf-secondary"
                     >
                       Save
                     </button>
                   </div>
                 ) : (
-                  <span className="flex-1 text-sm text-[#34433a]">
+                  <span className="flex-1 text-sm text-hf-text">
                     {m.title}
                   </span>
                 )}
@@ -359,7 +359,7 @@ export default function PersonalGoalModal({
                       setEditingMilestoneId(m.id);
                       setEditingMilestoneTitle(m.title);
                     }}
-                    className="text-xs text-[#929990] hover:text-[#34433a]"
+                    className="text-xs text-hf-secondary hover:text-hf-text"
                   >
                     Edit
                   </button>
@@ -388,16 +388,16 @@ export default function PersonalGoalModal({
                     >
                       <button
                         onClick={() => handleCycleStatus(m)}
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#91ad96] text-xs text-white transition active:scale-[0.95]"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-hf-primary text-xs text-white transition active:scale-[0.95]"
                         title="Mark incomplete"
                       >
                         ✓
                       </button>
-                      <span className="flex-1 text-sm text-[#718477] line-through">
+                      <span className="flex-1 text-sm text-hf-secondary line-through">
                         {m.title}
                       </span>
                       {m.completed_at && (
-                        <span className="text-[11px] text-[#929990]">
+                        <span className="text-[11px] text-hf-secondary">
                           {new Date(m.completed_at).toLocaleDateString(
                             "en-US",
                             {
@@ -426,12 +426,12 @@ export default function PersonalGoalModal({
                 }
               }}
               placeholder="Add a new milestone..."
-              className="flex-1 rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-3.5 py-2.5 text-sm outline-none focus:border-[#91ad96]"
+              className="flex-1 rounded-xl border border-hf-border bg-hf-bg px-3.5 py-2.5 text-sm outline-none focus:border-hf-primary"
             />
             <button
               onClick={handleAddMilestone}
               disabled={!newMilestoneTitle.trim()}
-              className="rounded-xl bg-[#e8eee7] px-4 py-2.5 text-sm font-semibold text-[#557059] transition hover:bg-[#dce6db] disabled:opacity-50"
+              className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-[#557059] transition hover:bg-[#dce6db] disabled:opacity-50"
             >
               + Add
             </button>
@@ -440,7 +440,7 @@ export default function PersonalGoalModal({
 
         {/* Progress history & reflections */}
         <section className="mt-7 border-t border-[#f0eee6] pt-6">
-          <h3 className="text-base font-bold text-[#34433a]">
+          <h3 className="text-base font-bold text-hf-text">
             Progress notes & reflections
           </h3>
 
@@ -450,13 +450,13 @@ export default function PersonalGoalModal({
               onChange={(e) => setNewNote(e.target.value)}
               placeholder="Write a quick reflection or note on your progress..."
               rows={2}
-              className="w-full resize-none rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-3.5 py-2.5 text-sm outline-none focus:border-[#91ad96]"
+              className="w-full resize-none rounded-xl border border-hf-border bg-hf-bg px-3.5 py-2.5 text-sm outline-none focus:border-hf-primary"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <select
                 value={noteMilestoneId}
                 onChange={(e) => setNoteMilestoneId(e.target.value)}
-                className="rounded-xl border border-[#e9e7e1] bg-white px-3 py-1.5 text-xs text-[#65695f] outline-none"
+                className="rounded-xl border border-hf-border bg-white px-3 py-1.5 text-xs text-[#65695f] outline-none"
               >
                 <option value="">General note</option>
                 {milestones.map((m) => (
@@ -468,7 +468,7 @@ export default function PersonalGoalModal({
               <button
                 onClick={handleAddNote}
                 disabled={!newNote.trim()}
-                className="rounded-full bg-[#eee9f7] px-4 py-1.5 text-xs font-semibold text-[#7468B9] transition hover:bg-[#e5def2] disabled:opacity-50"
+                className="rounded-full bg-hf-surface px-4 py-1.5 text-xs font-semibold text-hf-primary transition hover:bg-hf-surface-hover disabled:opacity-50"
               >
                 Add note
               </button>
@@ -476,7 +476,7 @@ export default function PersonalGoalModal({
           </div>
 
           {notes.length === 0 ? (
-            <p className="mt-4 text-xs text-[#929990]">
+            <p className="mt-4 text-xs text-hf-secondary">
               No progress notes yet.
             </p>
           ) : (
@@ -488,9 +488,9 @@ export default function PersonalGoalModal({
                 return (
                   <div
                     key={note.id}
-                    className="hf-animate-card rounded-2xl bg-[#f8f6ef] p-3.5 text-sm"
+                    className="hf-animate-card rounded-2xl bg-hf-bg p-3.5 text-sm"
                   >
-                    <div className="flex items-center justify-between text-[11px] text-[#89938b]">
+                    <div className="flex items-center justify-between text-[11px] text-hf-secondary">
                       <span>
                         {new Date(note.created_at).toLocaleDateString("en-US", {
                           month: "short",
@@ -499,12 +499,12 @@ export default function PersonalGoalModal({
                         })}
                       </span>
                       {linkedMilestone && (
-                        <span className="font-semibold text-[#7468B9]">
+                        <span className="font-semibold text-hf-primary">
                           {linkedMilestone.title}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1.5 whitespace-pre-wrap text-[#34433a]">
+                    <p className="mt-1.5 whitespace-pre-wrap text-hf-text">
                       {note.content}
                     </p>
                   </div>

@@ -32,10 +32,10 @@ export default function InstallPrompt() {
   }
 
   return (
-    <div className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-md rounded-2xl border border-[#e3dfd4] bg-[#fffefa] p-4 shadow-lg">
+    <div className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-md rounded-2xl border border-hf-border bg-hf-card p-4 shadow-lg">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-[#373b35]">
+          <p className="text-sm font-bold text-hf-text">
             Install Highfive on your iPhone
           </p>
           <p className="mt-1 text-xs leading-relaxed text-[#65695f]">
@@ -48,7 +48,7 @@ export default function InstallPrompt() {
         <button
           onClick={dismiss}
           aria-label="Dismiss install banner"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f3f1ed] text-sm text-[#777c70] hover:bg-[#e8e5dc]"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-hf-surface text-sm text-[#777c70] hover:bg-[#e8e5dc]"
         >
           ×
         </button>

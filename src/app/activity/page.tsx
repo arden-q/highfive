@@ -163,14 +163,14 @@ export default function ActivityPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f6ef] px-5 py-8 pb-24 text-[#373b35]">
+    <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
         <header className="mb-8 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              Activity <span className="text-[#9bb89e]">✳</span>
+              Activity <span className="text-hf-primary">✳</span>
             </h1>
-            <p className="mt-1 text-sm text-[#89938b]">
+            <p className="mt-1 text-sm text-hf-secondary">
               Highfives and new followers in one place.
             </p>
           </div>
@@ -189,20 +189,20 @@ export default function ActivityPage() {
         )}
 
         {loading ? (
-          <div className="rounded-3xl bg-white p-8 text-center text-sm text-[#89938b]">
+          <div className="rounded-3xl bg-white p-8 text-center text-sm text-hf-secondary">
             Loading activity...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-3xl border border-[#eeeae3] bg-white p-10 text-center">
+          <div className="rounded-3xl border border-hf-border bg-white p-10 text-center">
             <p className="text-3xl">✳</p>
             <h2 className="mt-3 text-base font-bold">No activity yet</h2>
-            <p className="mt-1 text-sm text-[#89938b]">
+            <p className="mt-1 text-sm text-hf-secondary">
               When friends follow you or Highfive your wins, they&apos;ll show
               up here.
             </p>
             <Link
               href="/friends"
-              className="mt-5 inline-block rounded-full bg-[#e8eee7] px-5 py-2 text-sm font-semibold text-[#34433a]"
+              className="mt-5 inline-block rounded-full bg-hf-surface px-5 py-2 text-sm font-semibold text-hf-text"
             >
               Find friends →
             </Link>
@@ -213,24 +213,24 @@ export default function ActivityPage() {
               <Link
                 key={item.id}
                 href={`/profile/${item.actorId}`}
-                className="flex items-start gap-3.5 rounded-3xl border border-[#eeeae3] bg-white p-4 transition hover:border-[#d3dfd4] hover:shadow-sm"
+                className="flex items-start gap-3.5 rounded-3xl border border-hf-border bg-white p-4 transition hover:border-[#d3dfd4] hover:shadow-sm"
               >
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-lg ${
                     item.type === "highfive"
-                      ? "bg-[#e8eee7] text-[#64836a]"
-                      : "bg-[#eee9f7] text-[#7468B9]"
+                      ? "bg-hf-surface text-[#64836a]"
+                      : "bg-hf-surface text-hf-primary"
                   }`}
                 >
                   {item.type === "highfive" ? "✳" : "👤"}
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm text-[#34433a]">
+                  <p className="text-sm text-hf-text">
                     <span className="font-bold">{item.actorName}</span>{" "}
                     {item.detail}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#929990]">
+                  <p className="mt-0.5 text-xs text-hf-secondary">
                     {item.actorUsername ? `@${item.actorUsername} · ` : ""}
                     {formatDate(item.createdAt)}
                   </p>

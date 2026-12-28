@@ -17,7 +17,6 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Highfive",
   description: "Progress is better together. A social goal-setting app.",
-  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
@@ -30,7 +29,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[#f8f6ef] pb-20 text-[#373b35]">
+      <body className="min-h-full flex flex-col bg-hf-bg pb-24 text-hf-text">
         {children}
         <InstallPrompt />
         <BottomNav />

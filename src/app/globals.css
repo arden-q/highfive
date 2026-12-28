@@ -1,79 +1,83 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8f6ef;
-  --foreground: #373b35;
+  --hf-bg: #f2f8ff;
+  --hf-card: #ffffff;
+  --hf-surface: #e1f0ff;
+  --hf-surface-hover: #d2e7ff;
+  --hf-primary: #398beb;
+  --hf-primary-hover: #2b7ad6;
+  --hf-deep: #174a85;
+  --hf-text: #1d3045;
+  --hf-text-secondary: #718399;
+  --hf-border: #dceaf8;
+  --hf-nav-bg: rgba(255, 255, 255, 0.92);
+  --hf-muted-icon: #718399;
+  --hf-active-bg: #e1f0ff;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-hf-bg: var(--hf-bg);
+  --color-hf-card: var(--hf-card);
+  --color-hf-surface: var(--hf-surface);
+  --color-hf-surface-hover: var(--hf-surface-hover);
+  --color-hf-primary: var(--hf-primary);
+  --color-hf-primary-hover: var(--hf-primary-hover);
+  --color-hf-deep: var(--hf-deep);
+  --color-hf-text: var(--hf-text);
+  --color-hf-secondary: var(--hf-text-secondary);
+  --color-hf-border: var(--hf-border);
+}
+
+.dark {
+  --hf-bg: #0b1424;
+  --hf-card: #12233b;
+  --hf-surface: #1b3555;
+  --hf-surface-hover: #28517d;
+  --hf-primary: #55a5ff;
+  --hf-primary-hover: #3d93f5;
+  --hf-deep: #c5e1ff;
+  --hf-text: #f3f8ff;
+  --hf-text-secondary: #a7b9ce;
+  --hf-border: #28517d;
+  --hf-nav-bg: rgba(18, 35, 59, 0.92);
+  --hf-muted-icon: #a7b9ce;
+  --hf-active-bg: #1b3555;
+  --hf-danger: #f87171;
+  --hf-danger-bg: rgba(220, 38, 38, 0.14);
+}
+
+@theme inline {
+  --color-background: var(--hf-bg);
+  --color-foreground: var(--hf-text);
+  --color-hf-bg: var(--hf-bg);
+  --color-hf-card: var(--hf-card);
+  --color-hf-surface: var(--hf-surface);
+  --color-hf-surface-hover: var(--hf-surface-hover);
+  --color-hf-primary: var(--hf-primary);
+  --color-hf-primary-hover: var(--hf-primary-hover);
+  --color-hf-deep: var(--hf-deep);
+  --color-hf-text: var(--hf-text);
+  --color-hf-secondary: var(--hf-text-secondary);
+  --color-hf-border: var(--hf-border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--hf-bg);
+  color: var(--hf-text);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Subtle goal journey animations */
-@keyframes hf-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes hf-milestone-pop {
-  0% {
-    transform: scale(0.92);
-    opacity: 0.7;
-  }
-  60% {
-    transform: scale(1.04);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes hf-modal-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97) translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.hf-animate-card {
-  animation: hf-fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.hf-animate-milestone {
-  animation: hf-milestone-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hf-animate-modal {
-  animation: hf-modal-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-button:not(:disabled),
-a[href],
-select:not(:disabled),
-label:has(input[type="file"]) {
+/* Crisp pointer cursor on interactive elements */
+button,
+a,
+label[for],
+select,
+input[type="checkbox"],
+input[type="file"] {
   cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
 }

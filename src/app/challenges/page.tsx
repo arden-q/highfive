@@ -161,20 +161,20 @@ function ChallengesContent() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f6ef] px-5 py-8 pb-24 text-[#373b35]">
+    <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
         <header className="mb-8 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              Challenges <span className="text-[#9bb89e]">✳</span>
+              Challenges <span className="text-hf-primary">✳</span>
             </h1>
-            <p className="mt-1 text-sm text-[#89938b]">
+            <p className="mt-1 text-sm text-hf-secondary">
               Do a competition goal together with friends.
             </p>
           </div>
           <Link
             href="/"
-            className="text-sm font-semibold text-[#777c70] hover:text-[#34433a]"
+            className="text-sm font-semibold text-[#777c70] hover:text-hf-text"
           >
             ← Dashboard
           </Link>
@@ -191,38 +191,38 @@ function ChallengesContent() {
           </p>
         )}
 
-        <section className="mb-5 rounded-3xl border border-[#eeeae3] bg-white p-5">
+        <section className="mb-5 rounded-3xl border border-hf-border bg-white p-5">
           <h2 className="text-base font-bold">Start a new challenge</h2>
           <div className="mt-3 flex gap-2">
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Read 20 pages today"
-              className="flex-1 rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-2.5 text-sm outline-none focus:border-[#91ad96]"
+              className="flex-1 rounded-xl border border-hf-border bg-hf-bg px-4 py-2.5 text-sm outline-none focus:border-hf-primary"
             />
             <button
               onClick={createChallenge}
               disabled={!title.trim()}
-              className="rounded-xl bg-[#91ad96] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-xl bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               Create
             </button>
           </div>
         </section>
 
-        <section className="mb-6 rounded-3xl border border-[#eeeae3] bg-white p-5">
+        <section className="mb-6 rounded-3xl border border-hf-border bg-white p-5">
           <h2 className="text-base font-bold">Join a friend&apos;s challenge</h2>
           <div className="mt-3 flex gap-2">
             <input
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value)}
               placeholder="Paste challenge code..."
-              className="flex-1 rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-2.5 text-sm outline-none focus:border-[#91ad96]"
+              className="flex-1 rounded-xl border border-hf-border bg-hf-bg px-4 py-2.5 text-sm outline-none focus:border-hf-primary"
             />
             <button
               onClick={joinChallenge}
               disabled={!joinCode.trim()}
-              className="rounded-xl bg-[#eee9f7] px-4 py-2.5 text-sm font-semibold text-[#7468B9] disabled:opacity-50"
+              className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-hf-primary disabled:opacity-50"
             >
               Join
             </button>
@@ -230,24 +230,24 @@ function ChallengesContent() {
         </section>
 
         {activeChallengeId && (
-          <section className="rounded-3xl border border-[#eeeae3] bg-white p-5">
+          <section className="rounded-3xl border border-hf-border bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold">Challenge leaderboard</h2>
               <button
                 onClick={copyInviteLink}
-                className="rounded-full bg-[#e8eee7] px-3.5 py-1.5 text-xs font-semibold text-[#557059]"
+                className="rounded-full bg-hf-surface px-3.5 py-1.5 text-xs font-semibold text-[#557059]"
               >
                 Copy invite link
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-[#929990]">
+            <p className="mt-1 text-[11px] text-hf-secondary">
               Code: {activeChallengeId}
             </p>
 
             {loading ? (
-              <p className="mt-4 text-sm text-[#929990]">Loading...</p>
+              <p className="mt-4 text-sm text-hf-secondary">Loading...</p>
             ) : entries.length === 0 ? (
-              <p className="mt-4 text-sm text-[#929990]">
+              <p className="mt-4 text-sm text-hf-secondary">
                 No entries visible yet.
               </p>
             ) : (
@@ -267,8 +267,8 @@ function ChallengesContent() {
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         entry.is_completed
-                          ? "bg-[#e8eee7] text-[#43835e]"
-                          : "bg-[#fff0ce] text-[#92794e]"
+                          ? "bg-hf-surface text-[#43835e]"
+                          : "bg-hf-surface text-[#92794e]"
                       }`}
                     >
                       {entry.is_completed ? "✓ Proof uploaded" : "In progress"}
@@ -288,7 +288,7 @@ export default function ChallengesPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#f8f6ef] px-5 py-12 text-center text-sm text-[#89938b]">
+        <main className="min-h-screen bg-hf-bg px-5 py-12 text-center text-sm text-hf-secondary">
           Loading challenges...
         </main>
       }

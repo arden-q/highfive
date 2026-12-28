@@ -162,8 +162,8 @@ export default function FriendsPage() {
               onClick={() => setTab(item)}
               style={{
                 ...tabButton,
-                background: tab === item ? "#EAE6F8" : "transparent",
-                color: tab === item ? "#7468B9" : "#85877D",
+                background: tab === item ? "var(--hf-surface)" : "transparent",
+                color: tab === item ? "var(--hf-primary)" : "var(--hf-text-secondary)",
               }}
             >
               {item}
@@ -272,8 +272,8 @@ export default function FriendsPage() {
 
 const page = {
   minHeight: "100vh",
-  background: "#F8F6EF",
-  color: "#373B35",
+  background: "var(--hf-bg)",
+  color: "var(--hf-text)",
   padding: "30px 18px",
   fontFamily: "Arial, sans-serif",
 };
@@ -281,7 +281,7 @@ const page = {
 const container = {
   maxWidth: "750px",
   margin: "auto",
-  background: "#FFFEFA",
+  background: "var(--hf-card)",
   padding: "30px",
   borderRadius: "25px",
   boxShadow: "0 8px 35px rgba(70,75,60,0.06)",
@@ -294,28 +294,28 @@ const header = {
 };
 
 const brand = {
-  color: "#8276C9",
+  color: "var(--hf-primary)",
   fontSize: "24px",
   fontWeight: "bold",
   textDecoration: "none",
 };
 
 const back = {
-  color: "#777C70",
+  color: "var(--hf-text-secondary)",
   textDecoration: "none",
   fontSize: "13px",
 };
 
 const heading = { marginTop: "35px", marginBottom: "5px" };
 
-const subheading = { color: "#92918B", fontSize: "14px" };
+const subheading = { color: "var(--hf-text-secondary)", fontSize: "14px" };
 
 const tabs = {
   display: "flex",
   gap: "8px",
   flexWrap: "wrap" as const,
   marginTop: "30px",
-  borderBottom: "1px solid #EEECE5",
+  borderBottom: "1px solid var(--hf-border)",
   paddingBottom: "12px",
 };
 
@@ -333,8 +333,8 @@ const searchInput = {
   margin: "22px 0",
   padding: "14px",
   borderRadius: "12px",
-  border: "1px solid #E8E5DC",
-  background: "#FAF9F4",
+  border: "1px solid var(--hf-border)",
+  background: "var(--hf-bg)",
   fontSize: "14px",
 };
 
@@ -345,7 +345,7 @@ const personCard = {
   padding: "15px",
   marginBottom: "12px",
   borderRadius: "16px",
-  background: "#F5F4EC",
+  background: "var(--hf-surface)",
 };
 
 const personLink = {
@@ -362,7 +362,7 @@ const avatar = {
   height: "45px",
   minWidth: "45px",
   borderRadius: "50%",
-  background: "linear-gradient(135deg,#B8D5C0,#C9BDF0)",
+  background: "linear-gradient(135deg,#398beb,#174a85)",
   color: "white",
   display: "grid",
   placeItems: "center",
@@ -372,12 +372,12 @@ const avatar = {
 
 const username = {
   margin: "4px 0 0",
-  color: "#92918B",
+  color: "var(--hf-text-secondary)",
   fontSize: "12px",
 };
 
 const followButton = {
-  background: "#9184CF",
+  background: "var(--hf-primary)",
   color: "white",
   border: "none",
   padding: "10px 15px",
@@ -388,14 +388,14 @@ const followButton = {
 
 const unfollowButton = {
   ...followButton,
-  background: "#EAE6F8",
-  color: "#7165B5",
+  background: "var(--hf-surface)",
+  color: "var(--hf-deep)",
 };
 
 const empty = {
   textAlign: "center" as const,
   padding: "55px 10px",
-  color: "#92918B",
+  color: "var(--hf-text-secondary)",
 };
 
 const errorStyle = {
