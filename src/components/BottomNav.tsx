@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { House, Newspaper, Timer, Users, UserRound } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home", icon: House },
+  { href: "/goals", label: "Home", icon: House },
   { href: "/feed", label: "Feed", icon: Newspaper },
   { href: "/focus", label: "Focus", icon: Timer },
   { href: "/friends", label: "Friends", icon: Users },
@@ -27,10 +27,7 @@ function BottomNavInner() {
     >
       <div className="mx-auto flex max-w-2xl items-center justify-around px-2 py-2">
         {NAV_ITEMS.map((item) => {
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
+          const isActive = pathname.startsWith(item.href);
           const Icon = item.icon;
 
           return (

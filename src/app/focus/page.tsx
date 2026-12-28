@@ -1,12 +1,14 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { createClient } from "@/lib/supabase";
 import PageHeader from "@/components/PageHeader";
 
 type Mode = "focus" | "break";
 
 function FocusTimerContent() {
+  const supabase = useMemo(() => createClient(), []);
   const searchParams = useSearchParams();
   const goalId = searchParams.get("goalId");
   const goalTitle = searchParams.get("title");
@@ -27,6 +29,24 @@ function FocusTimerContent() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const duration = mode === "focus" ? customMinutes * 60 : 5 * 60;
+
+  const setLiveFocusStatus = useCallback(
+    async (untilIso: string | null, label: string | null) => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      await supabase
+        .from("profiles")
+        .update({
+          focusing_until: untilIso,
+          focusing_label: label,
+        })
+        .eq("id", user.id);
+    },
+    [supabase]
+  );
 
   useEffect(() => {
     setMode("focus");
@@ -52,6 +72,7 @@ function FocusTimerContent() {
       if (document.hidden && isRunning && mode === "focus") {
         setIsRunning(false);
         setTabWarning(true);
+        setLiveFocusStatus(null, null);
       }
     }
 
@@ -59,7 +80,7 @@ function FocusTimerContent() {
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [isRunning, mode]);
+  }, [isRunning, mode, setLiveFocusStatus]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -68,6 +89,7 @@ function FocusTimerContent() {
       setSecondsLeft((previous) => {
         if (previous <= 1) {
           setIsRunning(false);
+          setLiveFocusStatus(null, null);
 
           if (intervalRef.current) {
             clearInterval(intervalRef.current);
@@ -113,12 +135,28 @@ function FocusTimerContent() {
         intervalRef.current = null;
       }
     };
-  }, [isRunning, mode, goalId, customMinutes]);
+  }, [isRunning, mode, goalId, customMinutes, setLiveFocusStatus]);
+
+  function toggleStartPause() {
+    setTabWarning(false);
+
+    if (!isRunning) {
+      if (mode === "focus" && secondsLeft > 0) {
+        const until = new Date(Date.now() + secondsLeft * 1000).toISOString();
+        setLiveFocusStatus(until, goalTitle || "Deep focus");
+      }
+      setIsRunning(true);
+    } else {
+      setIsRunning(false);
+      setLiveFocusStatus(null, null);
+    }
+  }
 
   function resetTimer() {
     setIsRunning(false);
     setTabWarning(false);
     setSecondsLeft(duration);
+    setLiveFocusStatus(null, null);
   }
 
   function changeMode(newMode: Mode) {
@@ -126,6 +164,7 @@ function FocusTimerContent() {
     setTabWarning(false);
     setMode(newMode);
     setSecondsLeft(newMode === "focus" ? customMinutes * 60 : 5 * 60);
+    setLiveFocusStatus(null, null);
   }
 
   function applyCustomMinutes(minutes: number) {
@@ -135,6 +174,7 @@ function FocusTimerContent() {
     setMode("focus");
     setCustomMinutes(safe);
     setSecondsLeft(safe * 60);
+    setLiveFocusStatus(null, null);
   }
 
   function formatTime(totalSeconds: number) {
@@ -305,10 +345,7 @@ function FocusTimerContent() {
           <div className="mt-8 flex justify-center gap-3">
             <button
               type="button"
-              onClick={() => {
-                setTabWarning(false);
-                setIsRunning(!isRunning);
-              }}
+              onClick={toggleStartPause}
               disabled={secondsLeft === 0}
               className="min-w-32 rounded-full bg-hf-primary px-8 py-3 font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-50"
             >

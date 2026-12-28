@@ -2,65 +2,81 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Sparkles, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
-import PageHeader from "@/components/PageHeader";
 
-type ProfileInfo = {
+type Profile = {
   id: string;
-  username: string | null;
   display_name: string | null;
-  avatar_url: string | null;
+  username: string | null;
+  avatar_url?: string | null;
+  focusing_until?: string | null;
+  focusing_label?: string | null;
 };
 
-type FeedPostRow = {
-  id: string;
-  user_id: string;
-  goal_id: string | null;
-  content: string;
-  created_at: string;
-};
-
-type ProofRow = {
+type Proof = {
   id: string;
   goal_id: string;
-  user_id: string;
   storage_path: string;
   media_type: "image" | "video";
   signedUrl: string;
 };
 
-type HighfiveRow = {
+type FeedPost = {
+  id: string;
+  user_id: string;
+  goal_id: string | null;
+  content: string;
+  created_at: string;
+  profile?: Profile;
+  proofs: Proof[];
+};
+
+type Reaction = {
   post_id: string;
   user_id: string;
 };
 
-type EnrichedPost = FeedPostRow & {
-  profile: ProfileInfo | null;
-  proofs: ProofRow[];
-};
-
-function timeAgo(dateString: string) {
-  const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
-  if (seconds < 60) return "Just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
-}
+const CHEER_OPTIONS = ["Let's go", "Respect", "Locked in"] as const;
+const CHEERS_STORAGE_KEY = "highfive_post_cheers";
 
 export default function FeedPage() {
   const supabase = useMemo(() => createClient(), []);
-
   const [userId, setUserId] = useState<string | null>(null);
-  const [posts, setPosts] = useState<EnrichedPost[]>([]);
-  const [highfives, setHighfives] = useState<HighfiveRow[]>([]);
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [cheersByPost, setCheersByPost] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [busyPostId, setBusyPostId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CHEERS_STORAGE_KEY);
+      if (raw) setCheersByPost(JSON.parse(raw));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  function toggleCheer(postId: string, cheer: string) {
+    setCheersByPost((prev) => {
+      const next = { ...prev };
+      if (next[postId] === cheer) {
+        delete next[postId];
+      } else {
+        next[postId] = cheer;
+      }
+      try {
+        localStorage.setItem(CHEERS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
   const loadFeed = useCallback(async () => {
-    setError("");
     setLoading(true);
+    setError("");
 
     const {
       data: { user },
@@ -68,117 +84,114 @@ export default function FeedPage() {
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      setUserId(null);
-      setPosts([]);
-      setHighfives([]);
+      setError("Please sign in to view your feed.");
       setLoading(false);
       return;
     }
 
     setUserId(user.id);
 
-    const { data: followRows, error: followError } = await supabase
-      .from("follows")
-      .select("following_id")
-      .eq("follower_id", user.id);
+    const [followRes, blockRes] = await Promise.all([
+      supabase
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", user.id),
+      supabase
+        .from("blocked_users")
+        .select("blocked_id")
+        .eq("blocker_id", user.id),
+    ]);
 
-    if (followError) {
-      setError(followError.message);
+    if (followRes.error) setError(followRes.error.message);
+    const followedIds = (followRes.data || []).map((f) => f.following_id);
+    const blockedIds = new Set((blockRes.data || []).map((b) => b.blocked_id));
+
+    const allowedUserIds = [...new Set([user.id, ...followedIds])].filter(
+      (id) => !blockedIds.has(id)
+    );
+
+    if (allowedUserIds.length === 0) {
+      setPosts([]);
+      setReactions([]);
       setLoading(false);
       return;
     }
 
-    const allowedIds = Array.from(
-      new Set([user.id, ...(followRows || []).map((f) => f.following_id)])
-    );
-
-    const { data: postRows, error: postsError } = await supabase
+    const { data: postRows, error: postError } = await supabase
       .from("feed_posts")
       .select("id, user_id, goal_id, content, created_at")
-      .in("user_id", allowedIds)
-      .order("created_at", { ascending: false });
+      .in("user_id", allowedUserIds)
+      .order("created_at", { ascending: false })
+      .limit(50);
 
-    if (postsError) {
-      setError(postsError.message);
+    if (postError) {
+      setError(postError.message);
       setLoading(false);
       return;
     }
 
-    const rawPosts = (postRows || []) as FeedPostRow[];
-    if (rawPosts.length === 0) {
-      setPosts([]);
-      setHighfives([]);
-      setLoading(false);
-      return;
-    }
-
-    const authorIds = Array.from(new Set(rawPosts.map((p) => p.user_id)));
-    const goalIds = Array.from(
-      new Set(rawPosts.map((p) => p.goal_id).filter((id): id is string => Boolean(id)))
-    );
+    const rawPosts = postRows || [];
+    const authorIds = [...new Set(rawPosts.map((p) => p.user_id))];
+    const goalIds = rawPosts
+      .map((p) => p.goal_id)
+      .filter((id): id is string => Boolean(id));
     const postIds = rawPosts.map((p) => p.id);
 
-    const [profilesRes, proofsRes, highfivesRes] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("id, username, display_name, avatar_url")
-        .in("id", authorIds),
-
+    const [profilesRes, proofsRes, reactionsRes] = await Promise.all([
+      authorIds.length > 0
+        ? supabase
+            .from("profiles")
+            .select(
+              "id, display_name, username, avatar_url, focusing_until, focusing_label"
+            )
+            .in("id", authorIds)
+        : Promise.resolve({ data: [] }),
       goalIds.length > 0
         ? supabase
             .from("goal_proofs")
-            .select("id, goal_id, user_id, storage_path, media_type")
+            .select("id, goal_id, storage_path, media_type")
             .in("goal_id", goalIds)
-        : Promise.resolve({ data: [], error: null }),
-
-      supabase
-        .from("post_highfives")
-        .select("post_id, user_id")
-        .in("post_id", postIds),
+        : Promise.resolve({ data: [] }),
+      postIds.length > 0
+        ? supabase
+            .from("post_highfives")
+            .select("post_id, user_id")
+            .in("post_id", postIds)
+        : Promise.resolve({ data: [] }),
     ]);
 
-    if (profilesRes.error) setError(profilesRes.error.message);
-    if (proofsRes.error) setError(proofsRes.error.message);
-    if (highfivesRes.error) setError(highfivesRes.error.message);
-
-    const profileMap = new Map<string, ProfileInfo>();
-    for (const p of (profilesRes.data || []) as ProfileInfo[]) {
-      profileMap.set(p.id, p);
+    const profileMap: Record<string, Profile> = {};
+    for (const p of (profilesRes.data || []) as Profile[]) {
+      profileMap[p.id] = p;
     }
 
-    const rawProofs = (proofsRes.data || []) as Omit<ProofRow, "signedUrl">[];
-    const signedProofs: ProofRow[] = await Promise.all(
-      rawProofs.map(async (proof) => {
-        const { data: signed } = await supabase.storage
+    const signedProofs: Proof[] = await Promise.all(
+      (proofsRes.data || []).map(async (proof) => {
+        const { data } = await supabase.storage
           .from("goal-proofs")
           .createSignedUrl(proof.storage_path, 3600);
-
         return {
           ...proof,
-          signedUrl: signed?.signedUrl || "",
+          media_type: proof.media_type as "image" | "video",
+          signedUrl: data?.signedUrl || "",
         };
       })
     );
 
-    const proofsByGoal = new Map<string, ProofRow[]>();
-    for (const pr of signedProofs) {
-      const existing = proofsByGoal.get(pr.goal_id) || [];
-      existing.push(pr);
-      proofsByGoal.set(pr.goal_id, existing);
+    const proofsByGoal: Record<string, Proof[]> = {};
+    for (const p of signedProofs) {
+      if (!proofsByGoal[p.goal_id]) proofsByGoal[p.goal_id] = [];
+      proofsByGoal[p.goal_id].push(p);
     }
 
-    const enriched: EnrichedPost[] = rawPosts.map((post) => ({
-      ...post,
-      profile: profileMap.get(post.user_id) || null,
-      proofs: post.goal_id
-        ? (proofsByGoal.get(post.goal_id) || []).filter(
-            (pr) => pr.user_id === post.user_id
-          )
-        : [],
-    }));
-
-    setPosts(enriched);
-    setHighfives((highfivesRes.data || []) as HighfiveRow[]);
+    setPosts(
+      rawPosts.map((post) => ({
+        ...post,
+        profile: profileMap[post.user_id],
+        proofs: post.goal_id ? proofsByGoal[post.goal_id] || [] : [],
+      }))
+    );
+    setReactions((reactionsRes.data || []) as Reaction[]);
     setLoading(false);
   }, [supabase]);
 
@@ -188,205 +201,319 @@ export default function FeedPage() {
 
   async function toggleHighfive(postId: string) {
     if (!userId) return;
-    setBusyPostId(postId);
-    setError("");
-
-    const existing = highfives.find(
-      (h) => h.post_id === postId && h.user_id === userId
+    const hasReacted = reactions.some(
+      (r) => r.post_id === postId && r.user_id === userId
     );
 
-    if (existing) {
-      const { error: delError } = await supabase
+    if (hasReacted) {
+      const { error } = await supabase
         .from("post_highfives")
         .delete()
         .eq("post_id", postId)
         .eq("user_id", userId);
-
-      if (delError) setError(delError.message);
-      else {
-        setHighfives((prev) =>
-          prev.filter((h) => !(h.post_id === postId && h.user_id === userId))
+      if (!error) {
+        setReactions((prev) =>
+          prev.filter((r) => !(r.post_id === postId && r.user_id === userId))
         );
       }
     } else {
-      const { error: insError } = await supabase
+      const { error } = await supabase
         .from("post_highfives")
         .insert({ post_id: postId, user_id: userId });
-
-      if (insError) setError(insError.message);
-      else {
-        setHighfives((prev) => [...prev, { post_id: postId, user_id: userId }]);
+      if (!error) {
+        setReactions((prev) => [...prev, { post_id: postId, user_id: userId }]);
       }
     }
-
-    setBusyPostId(null);
   }
 
   async function deletePost(postId: string) {
     if (!userId) return;
-    setBusyPostId(postId);
-    setError("");
-
-    const { error: delError } = await supabase
+    const { error } = await supabase
       .from("feed_posts")
       .delete()
       .eq("id", postId)
       .eq("user_id", userId);
-
-    if (delError) setError(delError.message);
-    else {
+    if (!error) {
       setPosts((prev) => prev.filter((p) => p.id !== postId));
-      setHighfives((prev) => prev.filter((h) => h.post_id !== postId));
+      setReactions((prev) => prev.filter((r) => r.post_id !== postId));
+    }
+  }
+
+  async function reportPost(postId: string, reportedUserId: string) {
+    if (!userId) return;
+    const reason = window.prompt(
+      "Why are you reporting this post? (e.g., inappropriate, spam, harassment)"
+    );
+    if (!reason?.trim()) return;
+
+    const { error } = await supabase.from("content_reports").insert({
+      reporter_id: userId,
+      reported_user_id: reportedUserId,
+      post_id: postId,
+      reason: reason.trim(),
+    });
+
+    if (error) setError(error.message);
+    else alert("Thanks for reporting. We'll review this post.");
+  }
+
+  async function blockUser(targetUserId: string) {
+    if (!userId || targetUserId === userId) return;
+    const confirmed = window.confirm(
+      "Block this user? Their posts will be hidden from your feed."
+    );
+    if (!confirmed) return;
+
+    const { error } = await supabase.from("blocked_users").insert({
+      blocker_id: userId,
+      blocked_id: targetUserId,
+    });
+
+    if (error) {
+      setError(error.message);
+      return;
     }
 
-    setBusyPostId(null);
+    setPosts((current) => current.filter((p) => p.user_id !== targetUserId));
+  }
+
+  function timeAgo(date: string) {
+    const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+    if (seconds < 60) return "Just now";
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+    return `${Math.floor(seconds / 86400)}d ago`;
+  }
+
+  function getFocusMinutesLeft(focusingUntil?: string | null) {
+    if (!focusingUntil) return null;
+    const diffMs = new Date(focusingUntil).getTime() - Date.now();
+    if (diffMs <= 0) return null;
+    return Math.ceil(diffMs / 60000);
   }
 
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <PageHeader
-          title="Feed"
-          subtitle="Completed competition goals from you and your friends."
-        />
+        <header className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+              Feed <span className="text-hf-primary">✳</span>
+            </h1>
+            <p className="mt-1 text-sm text-hf-secondary">
+              Wins and live focus from you and your friends.
+            </p>
+          </div>
+          <Link
+            href="/"
+            className="text-sm font-semibold text-hf-secondary hover:text-hf-text"
+          >
+            ← Dashboard
+          </Link>
+        </header>
 
         {error && (
-          <div className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-4 text-sm text-[var(--hf-danger)]">
+          <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-4 text-sm text-[var(--hf-danger)]">
             {error}
-          </div>
+          </p>
         )}
+
+        {/* Today's Highfives strip */}
+        {!loading && userId && posts.length > 0 && (() => {
+          const seen = new Set<string>();
+          const todayMs = Date.now() - 24 * 60 * 60 * 1000;
+          const activePeople = posts
+            .filter((post) => {
+              if (seen.has(post.user_id)) return false;
+              const isRecent = new Date(post.created_at).getTime() >= todayMs;
+              if (isRecent) seen.add(post.user_id);
+              return isRecent;
+            })
+            .slice(0, 12);
+
+          if (activePeople.length === 0) return null;
+
+          return (
+            <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-hf-primary">
+                  Today&apos;s Highfives
+                </p>
+                <span className="text-xs text-hf-secondary">
+                  {activePeople.length} active
+                </span>
+              </div>
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {activePeople.map((post) => {
+                  const name =
+                    post.profile?.display_name ||
+                    post.profile?.username ||
+                    "Member";
+                  const href =
+                    post.user_id === userId
+                      ? "/profile"
+                      : `/profile/${post.user_id}`;
+
+                  return (
+                    <Link
+                      key={post.user_id}
+                      href={href}
+                      className="flex w-16 shrink-0 flex-col items-center gap-1.5 text-center transition hover:opacity-85"
+                    >
+                      <div className="rounded-full bg-gradient-to-tr from-[#398beb] to-[#174a85] p-[2.5px]">
+                        <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border-2 border-hf-card bg-hf-surface text-sm font-bold text-hf-primary">
+                          {post.profile?.avatar_url ? (
+                            <img
+                              src={post.profile.avatar_url}
+                              alt={name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            name.charAt(0).toUpperCase()
+                          )}
+                        </div>
+                      </div>
+                      <span className="w-full truncate text-[11px] font-medium text-hf-text">
+                        {name.split(" ")[0]}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })()}
 
         {loading ? (
           <div className="rounded-3xl border border-hf-border bg-hf-card p-8 text-center text-sm text-hf-secondary">
             Loading feed...
           </div>
-        ) : !userId ? (
-          <div className="rounded-3xl border border-hf-border bg-hf-card p-8 text-center">
-            <p className="text-sm text-hf-secondary">
-              Sign in to see completed competition goals from your friends.
-            </p>
-            <Link
-              href="/login"
-              className="mt-4 inline-block rounded-full bg-hf-primary px-5 py-2 text-sm font-semibold text-white hover:bg-hf-primary-hover"
-            >
-              Sign in
-            </Link>
-          </div>
         ) : posts.length === 0 ? (
-          <div className="rounded-3xl border border-hf-border bg-hf-card p-8 text-center">
-            <h2 className="text-base font-bold text-hf-text">
-              Nothing in your feed yet
-            </h2>
+          <div className="rounded-3xl border border-dashed border-hf-border bg-hf-card p-10 text-center">
+            <p className="text-3xl text-hf-primary">✳</p>
+            <h2 className="mt-3 font-bold text-hf-text">No wins posted yet</h2>
             <p className="mt-1 text-sm text-hf-secondary">
-              Follow friends or complete a competition goal with proof to share a win.
+              Complete a competition goal with proof or follow friends to see
+              their wins here.
             </p>
-            <div className="mt-4 flex justify-center gap-3">
-              <Link
-                href="/friends"
-                className="rounded-full bg-hf-surface px-4 py-2 text-xs font-semibold text-hf-deep hover:bg-hf-surface-hover"
-              >
-                Find friends
-              </Link>
-              <Link
-                href="/"
-                className="rounded-full bg-hf-primary px-4 py-2 text-xs font-semibold text-white hover:bg-hf-primary-hover"
-              >
-                Go to goals
-              </Link>
-            </div>
           </div>
         ) : (
           <div className="space-y-4">
             {posts.map((post) => {
-              const postHighfives = highfives.filter((h) => h.post_id === post.id);
-              const hasHighfived = userId
-                ? postHighfives.some((h) => h.user_id === userId)
-                : false;
-              const isOwn = post.user_id === userId;
-              const busy = busyPostId === post.id;
-
-              const authorName =
-                post.profile?.display_name ||
-                post.profile?.username ||
-                "Highfive member";
-              const profileHref = isOwn ? "/profile" : `/profile/${post.user_id}`;
+              const count = reactions.filter(
+                (r) => r.post_id === post.id
+              ).length;
+              const reacted = reactions.some(
+                (r) => r.post_id === post.id && r.user_id === userId
+              );
+              const focusMinsLeft = getFocusMinutesLeft(
+                post.profile?.focusing_until
+              );
 
               return (
                 <article
                   key={post.id}
                   className="rounded-3xl border border-hf-border bg-hf-card p-5"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="mb-3 flex items-start justify-between gap-2">
                     <Link
-                      href={profileHref}
-                      className="flex items-center gap-3 hover:opacity-90"
+                      href={
+                        post.user_id === userId
+                          ? "/profile"
+                          : `/profile/${post.user_id}`
+                      }
+                      className="block hover:opacity-80"
                     >
-                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-hf-border bg-hf-surface text-sm font-bold text-hf-primary">
-                        {post.profile?.avatar_url ? (
-                          <img
-                            src={post.profile.avatar_url}
-                            alt={authorName}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          authorName.charAt(0).toUpperCase()
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-bold text-hf-text">
+                          {post.profile?.display_name ||
+                            post.profile?.username ||
+                            "Highfive member"}
+                        </p>
+                        {focusMinsLeft !== null && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
+                            <span className="h-1.5 w-1.5 rounded-full bg-hf-primary" />
+                            Focusing now · {focusMinsLeft}m left
+                          </span>
                         )}
                       </div>
-                      <div>
-                        <p className="text-sm font-bold text-hf-text">
-                          {authorName}
-                        </p>
+                      {post.profile?.username && (
                         <p className="text-xs text-hf-secondary">
-                          {post.profile?.username ? `@${post.profile.username} · ` : ""}
-                          {timeAgo(post.created_at)}
+                          @{post.profile.username}
                         </p>
-                      </div>
+                      )}
+                      <p className="mt-1 text-xs text-hf-secondary/80">
+                        {timeAgo(post.created_at)}
+                      </p>
                     </Link>
 
-                    {isOwn && (
+                    {post.user_id === userId ? (
                       <button
                         type="button"
                         onClick={() => deletePost(post.id)}
-                        disabled={busy}
-                        aria-label="Delete post"
-                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-hf-secondary hover:bg-hf-surface hover:text-[var(--hf-danger)]"
+                        className="text-xs text-hf-secondary hover:text-[var(--hf-danger)]"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Delete</span>
+                        Delete
                       </button>
+                    ) : (
+                      <div className="flex gap-3">
+                        <button
+                          type="button"
+                          onClick={() => reportPost(post.id, post.user_id)}
+                          className="text-xs text-hf-secondary hover:text-hf-text"
+                        >
+                          Report
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => blockUser(post.user_id)}
+                          className="text-xs text-hf-secondary hover:text-[var(--hf-danger)]"
+                        >
+                          Block
+                        </button>
+                      </div>
                     )}
                   </div>
 
-                  <p className="mt-3.5 text-sm leading-relaxed text-hf-text whitespace-pre-wrap">
+                  <p className="mb-4 whitespace-pre-wrap text-sm leading-relaxed text-hf-text">
                     {post.content}
                   </p>
 
                   {post.proofs.length > 0 && (
-                    <div className="mt-3.5 space-y-2.5">
+                    <div className="mb-4 space-y-2">
                       {post.proofs.map((proof) => {
                         const isHeic = proof.storage_path
                           .toLowerCase()
                           .endsWith(".heic");
 
+                        if (!proof.signedUrl) {
+                          return (
+                            <p
+                              key={proof.id}
+                              className="text-xs text-hf-secondary"
+                            >
+                              Proof uploaded. Preview unavailable.
+                            </p>
+                          );
+                        }
+
+                        if (proof.media_type === "image" && isHeic) {
+                          return (
+                            <a
+                              key={proof.id}
+                              href={proof.signedUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-2 rounded-xl bg-hf-surface px-4 py-2.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
+                            >
+                              Open HEIC proof →
+                            </a>
+                          );
+                        }
+
                         return (
-                          <div
-                            key={proof.id}
-                            className="overflow-hidden rounded-2xl border border-hf-border bg-hf-surface p-3"
-                          >
-                            {!proof.signedUrl ? (
-                              <p className="text-xs text-hf-secondary">
-                                Proof attached. Preview unavailable.
-                              </p>
-                            ) : proof.media_type === "image" && isHeic ? (
-                              <a
-                                href={proof.signedUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-2 rounded-xl bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
-                              >
-                                Open HEIC proof →
-                              </a>
-                            ) : proof.media_type === "image" ? (
+                          <div key={proof.id} className="space-y-1.5">
+                            {proof.media_type === "image" ? (
                               <a
                                 href={proof.signedUrl}
                                 target="_blank"
@@ -394,40 +521,63 @@ export default function FeedPage() {
                               >
                                 <img
                                   src={proof.signedUrl}
-                                  alt="Completed competition goal proof"
-                                  className="max-h-72 rounded-xl object-contain"
+                                  alt="Competition proof"
+                                  className="max-h-96 w-full rounded-2xl bg-hf-surface object-cover"
                                 />
                               </a>
                             ) : (
                               <video
                                 src={proof.signedUrl}
                                 controls
-                                className="max-h-72 w-full rounded-xl"
+                                className="max-h-96 w-full rounded-2xl bg-black"
                               />
                             )}
+                            <a
+                              href={proof.signedUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-block text-xs font-semibold text-hf-primary hover:underline"
+                            >
+                              Open full proof →
+                            </a>
                           </div>
                         );
                       })}
                     </div>
                   )}
 
-                  <div className="mt-4 flex items-center justify-between border-t border-hf-border pt-3">
+                  <div className="border-t border-hf-border pt-3">
                     <button
                       type="button"
                       onClick={() => toggleHighfive(post.id)}
-                      disabled={busy || !userId}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                        hasHighfived
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                        reacted
                           ? "bg-hf-primary text-white"
-                          : "bg-hf-surface text-hf-deep hover:bg-hf-surface-hover"
+                          : "bg-hf-surface text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
                       }`}
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>
-                        {postHighfives.length}{" "}
-                        {postHighfives.length === 1 ? "Highfive" : "Highfives"}
-                      </span>
+                      ✳ {count} {count === 1 ? "Highfive" : "Highfives"}
                     </button>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {CHEER_OPTIONS.map((cheer) => {
+                        const active = cheersByPost[post.id] === cheer;
+                        return (
+                          <button
+                            key={cheer}
+                            type="button"
+                            onClick={() => toggleCheer(post.id, cheer)}
+                            className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
+                              active
+                                ? "bg-hf-primary text-white"
+                                : "bg-hf-surface text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
+                            }`}
+                          >
+                            {cheer}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </article>
               );
