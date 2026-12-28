@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import PageHeader from "@/components/PageHeader";
 
 type Mode = "focus" | "break";
 
@@ -136,54 +137,45 @@ function FocusTimerContent() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-xl">
-        <header className="mb-10 flex items-center justify-between">
-          <a
-            href="/"
-            className="text-sm font-semibold text-hf-secondary hover:text-[#5d7862]"
-          >
-            ← Back to dashboard
-          </a>
-
-          <span className="text-xl font-bold">
-            highfive <span className="text-hf-primary">✳</span>
-          </span>
-        </header>
+        <PageHeader title="Focus" />
 
         <section className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[#91ad96]">
-            {goalTitle ? "Focusing on goal" : "Your focus space"}
+          <p className="text-xs font-semibold uppercase tracking-widest text-hf-primary">
+            {goalTitle ? "Focusing on goal" : "Focus space"}
           </p>
 
-          <h1 className="mt-3 text-3xl font-bold">
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-hf-text">
             {goalTitle || "One thing at a time."}
-          </h1>
+          </h2>
 
           <p className="mt-2 text-sm text-hf-secondary">
             {goalTitle
               ? `Finish this ${focusDurationMinutes}-minute session to record focus proof.`
-              : "Give yourself time to concentrate and make progress."}
+              : "Give yourself uninterrupted time to concentrate and make progress."}
           </p>
         </section>
 
-        <section className="mt-9 rounded-[2rem] bg-hf-surface p-7 text-center sm:p-10">
+        <section className="mt-8 rounded-3xl border border-hf-border bg-hf-card p-7 text-center sm:p-10">
           <div className="mb-8 flex justify-center gap-2">
             <button
+              type="button"
               onClick={() => changeMode("focus")}
               className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
                 mode === "focus"
                   ? "bg-hf-primary text-white"
-                  : "bg-hf-card/70 text-hf-secondary"
+                  : "bg-hf-surface text-hf-secondary hover:text-hf-text"
               }`}
             >
               Focus
             </button>
 
             <button
+              type="button"
               onClick={() => changeMode("break")}
               className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
                 mode === "break"
                   ? "bg-hf-primary text-white"
-                  : "bg-hf-card/70 text-hf-secondary"
+                  : "bg-hf-surface text-hf-secondary hover:text-hf-text"
               }`}
             >
               Break
@@ -200,8 +192,9 @@ function FocusTimerContent() {
                 cy="120"
                 r="106"
                 fill="none"
-                stroke="#ffffff"
+                stroke="currentColor"
                 strokeWidth="9"
+                className="text-hf-surface"
               />
 
               <circle
@@ -209,12 +202,12 @@ function FocusTimerContent() {
                 cy="120"
                 r="106"
                 fill="none"
-                stroke="#91ad96"
+                stroke="currentColor"
                 strokeWidth="9"
                 strokeLinecap="round"
                 strokeDasharray={2 * Math.PI * 106}
                 strokeDashoffset={2 * Math.PI * 106 * (1 - progress / 100)}
-                className="transition-all duration-500"
+                className="text-hf-primary transition-all duration-500"
               />
             </svg>
 
@@ -223,32 +216,30 @@ function FocusTimerContent() {
                 {mode === "focus" ? "Time to focus" : "Take a breath"}
               </p>
 
-              <p className="mt-2 text-5xl font-bold tabular-nums">
+              <p className="mt-2 text-5xl font-bold tabular-nums text-hf-text">
                 {formatTime(secondsLeft)}
               </p>
 
               <p className="mt-2 text-xs text-hf-secondary">
-                {mode === "focus"
-                  ? "You've got this 🌱"
-                  : "You've earned a break"}
+                {mode === "focus" ? "Stay with this session" : "Step back and reset"}
               </p>
             </div>
           </div>
 
           {tabWarning && !isRunning && secondsLeft > 0 && (
-            <div className="mt-5 rounded-2xl bg-hf-surface px-4 py-2.5 text-xs font-semibold text-[#92794e]">
+            <div className="mt-5 rounded-2xl border border-hf-border bg-hf-surface px-4 py-2.5 text-xs font-semibold text-hf-deep">
               Timer paused because you left the tab. Ready to jump back in?
             </div>
           )}
 
           {secondsLeft === 0 && (
-            <div className="mt-5 rounded-2xl bg-hf-card/80 p-4 text-sm font-semibold text-hf-secondary">
+            <div className="mt-5 rounded-2xl border border-hf-border bg-hf-surface p-4 text-sm font-semibold text-hf-text">
               <p>
                 {mode === "focus"
                   ? proofSaved
-                    ? "Focus proof saved for your goal!"
-                    : "Focus session complete! Great work."
-                  : "Break finished! Ready to focus again?"}
+                    ? "Focus proof saved for your goal."
+                    : "Focus session complete."
+                  : "Break finished. Ready to focus again?"}
               </p>
               {mode === "focus" && (
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -256,11 +247,11 @@ function FocusTimerContent() {
                     href="/"
                     className="rounded-full bg-hf-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-hf-primary-hover"
                   >
-                    Upload proof & complete goal →
+                    Back to goals →
                   </a>
                   <a
                     href="/feed"
-                    className="rounded-full bg-hf-surface px-4 py-1.5 text-xs font-semibold text-[#64836a]"
+                    className="rounded-full bg-hf-card px-4 py-1.5 text-xs font-semibold text-hf-deep hover:bg-hf-surface-hover"
                   >
                     View feed
                   </a>
@@ -271,19 +262,21 @@ function FocusTimerContent() {
 
           <div className="mt-8 flex justify-center gap-3">
             <button
+              type="button"
               onClick={() => {
                 setTabWarning(false);
                 setIsRunning(!isRunning);
               }}
               disabled={secondsLeft === 0}
-              className="min-w-32 rounded-full bg-hf-primary px-8 py-3 font-semibold text-white transition hover:bg-[#607d66] disabled:opacity-50"
+              className="min-w-32 rounded-full bg-hf-primary px-8 py-3 font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-50"
             >
               {isRunning ? "Pause" : "Start"}
             </button>
 
             <button
+              type="button"
               onClick={resetTimer}
-              className="rounded-full bg-hf-card px-6 py-3 font-semibold text-hf-secondary transition hover:bg-[#f6f5f0]"
+              className="rounded-full border border-hf-border bg-hf-surface px-6 py-3 font-semibold text-hf-deep transition hover:bg-hf-surface-hover"
             >
               Reset
             </button>
@@ -291,22 +284,24 @@ function FocusTimerContent() {
         </section>
 
         <section className="mt-5 grid grid-cols-2 gap-4">
-          <div className="rounded-3xl bg-hf-surface p-5">
-            <p className="text-sm text-hf-secondary">Focus duration</p>
-            <p className="mt-2 text-2xl font-bold">
+          <div className="rounded-3xl border border-hf-border bg-hf-card p-5">
+            <p className="text-xs font-semibold text-hf-secondary">
+              Focus duration
+            </p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-hf-text">
               {focusDurationMinutes} min
             </p>
           </div>
 
-          <div className="rounded-3xl bg-hf-surface p-5">
-            <p className="text-sm text-hf-secondary">Completed sessions</p>
-            <p className="mt-2 text-2xl font-bold">{sessions}</p>
+          <div className="rounded-3xl border border-hf-border bg-hf-card p-5">
+            <p className="text-xs font-semibold text-hf-secondary">
+              Completed sessions
+            </p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-hf-text">
+              {sessions}
+            </p>
           </div>
         </section>
-
-        <footer className="mt-8 text-center text-xs text-[#a4aaa3]">
-          Made for progress, not perfection.
-        </footer>
       </div>
     </main>
   );

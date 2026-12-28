@@ -3,22 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Timer,
+  TrendingUp,
   Flame,
   CheckCircle2,
-  Check,
   Plus,
-  Users,
-  UserRound,
-  Image as ImageIcon,
-  Target,
-  TrendingUp,
   Settings,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { compressImageFile } from "@/lib/compressImage";
 import PersonalGoalModal from "@/components/PersonalGoalModal";
 import GoalWizard, { WizardGoalPayload } from "@/components/GoalWizard";
-import ThemeToggle from "@/components/ThemeToggle";
 import {
   Checkin,
   Goal,
@@ -46,7 +40,7 @@ function getPreviousDate(dateString: string) {
 function getStartOfWeekDate(todayString: string) {
   const [year, month, day] = todayString.split("-").map(Number);
   const date = new Date(year, month - 1, day);
-  const diff = (date.getDay() + 6) % 7; // Monday as start of week
+  const diff = (date.getDay() + 6) % 7;
   date.setDate(date.getDate() - diff);
   return getLocalDate(date);
 }
@@ -72,26 +66,24 @@ function getDeadlineBadge(
   const now = new Date(`${today}T12:00:00`).getTime();
   const diffDays = Math.round((target - now) / (1000 * 60 * 60 * 24));
 
-  if (diffDays < 0)
+  if (diffDays < 0) {
     return {
       label: "Past due",
       className: "bg-[var(--hf-danger-bg)] text-[var(--hf-danger)]",
     };
-  if (diffDays === 0)
-    return {
-      label: "Due today",
-      className: "bg-hf-primary/15 text-hf-primary",
-    };
-  if (diffDays === 1)
-    return {
-      label: "1 day left",
-      className: "bg-hf-primary/15 text-hf-primary",
-    };
-  if (diffDays <= 7)
+  }
+  if (diffDays === 0) {
+    return { label: "Due today", className: "bg-hf-surface text-hf-primary" };
+  }
+  if (diffDays === 1) {
+    return { label: "1 day left", className: "bg-hf-surface text-hf-primary" };
+  }
+  if (diffDays <= 7) {
     return {
       label: `${diffDays} days left`,
-      className: "bg-hf-surface text-hf-deep",
+      className: "bg-hf-surface text-hf-primary",
     };
+  }
   return {
     label: `Due ${new Date(`${targetDate}T12:00:00`).toLocaleDateString(
       "en-US",
@@ -263,11 +255,6 @@ export default function Home() {
     return calculateStreak(checkinDates, today);
   }, [checkinDates, today]);
 
-  const progress = useMemo(() => {
-    if (goals.length === 0) return 0;
-    return Math.round((checkedGoalIds.size / goals.length) * 100);
-  }, [checkedGoalIds, goals.length]);
-
   const weeklyActivity = useMemo(() => {
     if (!today) return [];
     const days = [];
@@ -284,6 +271,11 @@ export default function Home() {
     }
     return days;
   }, [today, checkinDates]);
+
+  const progress =
+    goals.length > 0
+      ? Math.round((checkedGoalIds.size / goals.length) * 100)
+      : 0;
 
   function getWeeklyCheckinCount(goalId: string) {
     if (!weeklyStartDate) return 0;
@@ -696,92 +688,92 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
-        {/* Header */}
-        <header className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-hf-text">
-              highfive
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+                highfive
+              </h1>
               <span
-                className="inline-block h-2 w-2 rounded-full bg-hf-primary"
                 aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
               />
-            </h1>
-            <p className="mt-0.5 text-sm text-hf-secondary">
+            </div>
+            <p className="mt-1 text-sm text-hf-secondary">
               Build toward something meaningful.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             <a
               href="/challenges"
-              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-1.5 text-xs font-semibold text-hf-text transition hover:bg-hf-surface"
+              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
               Challenges
             </a>
             <a
               href="/activity"
-              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-1.5 text-xs font-semibold text-hf-text transition hover:bg-hf-surface"
+              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
               Activity
             </a>
             <a
               href="/friends"
-              className="inline-flex items-center gap-1.5 rounded-full border border-hf-border bg-hf-surface px-3.5 py-1.5 text-xs font-semibold text-hf-deep transition hover:bg-hf-surface-hover"
+              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-deep whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
-              <Users className="h-3.5 w-3.5 text-hf-primary" />
               Friends
             </a>
             <a
               href="/profile"
-              className="inline-flex items-center gap-1.5 rounded-full border border-hf-border bg-hf-card px-3.5 py-1.5 text-xs font-semibold text-hf-text transition hover:bg-hf-surface"
+              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
-              <UserRound className="h-3.5 w-3.5 text-hf-primary" />
               Profile
             </a>
             <a
               href="/settings"
               aria-label="Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary transition-colors hover:bg-hf-surface-hover"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
             >
-              <Settings size={16} />
+              <Settings className="h-4 w-4" />
             </a>
           </div>
         </header>
 
-        {/* Top 2-Column Hero Grid: Focus Space & Daily Progress */}
+        {/* Focus Space & Daily Progress */}
         <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
           <a
             href="/focus"
-            className="flex items-center justify-between rounded-3xl bg-gradient-to-br from-[#1b3a63] to-[#0f213a] p-6 transition hover:from-[#224778] hover:to-[#132948]"
+            className="flex items-center justify-between rounded-3xl bg-gradient-to-br from-[#1b3a63] to-[#0f213a] p-6 text-white transition hover:from-[#224778] hover:to-[#132948]"
           >
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-white">
+              <h2 className="text-xl font-bold tracking-tight">
                 Ready to concentrate?
               </h2>
-              <p className="mt-1 text-sm text-[#b9d4f2]">
+              <p className="mt-1 text-sm text-[#c5e1ff]">
                 Start a 25-minute focus session.
               </p>
             </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-hf-card/10 text-[#7fc0ff]">
-              <Timer className="h-6 w-6" strokeWidth={2} />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-[#c5e1ff]">
+              <Timer className="h-6 w-6" />
             </div>
           </a>
 
           <section className="flex flex-col justify-between rounded-3xl border border-hf-border bg-hf-card p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-4xl font-bold tracking-tight tabular-nums text-hf-text">
+                <h2 className="text-5xl font-bold tracking-tight tabular-nums text-hf-text">
                   {progress}%
                 </h2>
                 <p className="mt-1 text-sm text-hf-secondary">
                   {checkedGoalIds.size} of {goals.length} goals checked in
                 </p>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-hf-surface text-hf-primary">
-                <TrendingUp className="h-5 w-5" strokeWidth={2.25} />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-hf-surface text-hf-primary">
+                <TrendingUp className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-hf-surface">
+
+            <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-hf-surface">
               <div
                 className="h-full rounded-full bg-hf-primary transition-all duration-300"
                 style={{ width: `${progress}%` }}
@@ -790,7 +782,7 @@ export default function Home() {
           </section>
         </div>
 
-        {/* Slimmer Streak & Today's Check-ins Row */}
+        {/* Streak & Today's Check-ins */}
         <section className="mb-5 grid grid-cols-2 gap-4">
           <div className="flex items-center justify-between rounded-2xl border border-hf-border bg-hf-card px-5 py-4">
             <div>
@@ -813,7 +805,10 @@ export default function Home() {
                 {checkedGoalIds.size}/{goals.length}
               </p>
             </div>
-            <CheckCircle2 className="h-5 w-5 text-hf-primary" strokeWidth={2} />
+            <CheckCircle2
+              className="h-5 w-5 text-hf-primary"
+              strokeWidth={2}
+            />
           </div>
         </section>
 
@@ -831,10 +826,10 @@ export default function Home() {
                   className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${
                     day.active
                       ? "bg-hf-primary text-white"
-                      : "border border-hf-border bg-hf-surface text-hf-secondary"
+                      : "bg-hf-surface text-hf-secondary"
                   }`}
                 >
-                  {day.active ? <Check className="h-4 w-4" strokeWidth={2.5} /> : "·"}
+                  {day.active ? "✓" : "·"}
                 </div>
               </div>
             ))}
@@ -843,7 +838,7 @@ export default function Home() {
 
         {/* Goals Section */}
         <section>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold text-hf-text">Your goals</h2>
               <p className="text-sm text-hf-secondary">
@@ -851,16 +846,17 @@ export default function Home() {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-hf-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-hf-primary-hover"
+              className="inline-flex items-center gap-1.5 rounded-full bg-hf-primary px-4 py-2 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:bg-hf-primary-hover"
             >
-              <Plus className="h-4 w-4" strokeWidth={2.5} />
-              Add goal
+              <Plus className="h-4 w-4" />
+              <span>Add goal</span>
             </button>
           </div>
 
           {error && (
-            <div className="mb-4 rounded-2xl bg-[var(--hf-danger-bg)] p-4 text-sm text-[var(--hf-danger)]">
+            <div className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-4 text-sm text-[var(--hf-danger)]">
               {error}
             </div>
           )}
@@ -871,11 +867,7 @@ export default function Home() {
             </div>
           ) : goals.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-hf-border bg-hf-card p-8 text-center">
-              <Target
-                className="mx-auto h-10 w-10 text-hf-primary"
-                strokeWidth={1.75}
-              />
-              <h3 className="mt-3 font-semibold text-hf-text">
+              <h3 className="font-semibold text-hf-text">
                 Your journey starts here
               </h3>
               <p className="mt-1 text-sm text-hf-secondary">
@@ -910,12 +902,12 @@ export default function Home() {
                     <article
                       key={goal.id}
                       onClick={() => setSelectedGoalId(goal.id)}
-                      className="cursor-pointer rounded-3xl border border-hf-border bg-hf-card p-5 transition hover:border-hf-primary/40"
+                      className="cursor-pointer rounded-3xl border border-hf-border bg-hf-card p-5 transition-all duration-200 hover:bg-hf-surface/50 active:scale-[0.99]"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-deep">
+                            <span className="rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
                               {goal.category || "Personal"}
                             </span>
                             {goal.weekly_commitment && (
@@ -942,17 +934,15 @@ export default function Home() {
                             </p>
                           )}
 
-                          {/* Milestone Journey Progress */}
                           {goalMilestones.length > 0 ? (
                             <div className="mt-3">
                               <div className="flex items-center justify-between text-xs">
-                                <span className="font-semibold text-hf-primary">
+                                <span className="font-semibold text-hf-deep">
                                   {completedCount}/{goalMilestones.length}{" "}
                                   {unitLabel}
                                 </span>
                               </div>
 
-                              {/* Rounded milestone indicators */}
                               <div className="mt-2 flex gap-1.5">
                                 {goalMilestones.map((m) => (
                                   <div
@@ -962,7 +952,7 @@ export default function Home() {
                                       m.status === "completed"
                                         ? "bg-hf-primary"
                                         : m.status === "in_progress"
-                                          ? "bg-hf-primary/45"
+                                          ? "bg-hf-deep/70"
                                           : "bg-hf-surface"
                                     }`}
                                   />
@@ -998,18 +988,18 @@ export default function Home() {
                         </div>
                       </div>
 
-                      {/* Quick actions */}
                       <div
                         className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-hf-border pt-3"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
+                          type="button"
                           onClick={() => checkIn(goal.id)}
                           disabled={busy || checkedIn || !today}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                             checkedIn
-                              ? "bg-hf-primary/15 text-hf-primary"
-                              : "bg-hf-surface text-hf-deep hover:bg-hf-surface-hover"
+                              ? "bg-hf-surface text-hf-secondary"
+                              : "bg-hf-primary text-white hover:bg-hf-primary-hover"
                           } disabled:opacity-70`}
                         >
                           {checkedIn
@@ -1020,6 +1010,7 @@ export default function Home() {
                         </button>
 
                         <button
+                          type="button"
                           onClick={() => deleteGoal(goal.id)}
                           disabled={busy}
                           className="rounded-full px-3 py-1.5 text-xs text-hf-secondary hover:bg-[var(--hf-danger-bg)] hover:text-[var(--hf-danger)]"
@@ -1031,7 +1022,6 @@ export default function Home() {
                   );
                 }
 
-                // Competition goal card
                 return (
                   <article
                     key={goal.id}
@@ -1039,6 +1029,7 @@ export default function Home() {
                   >
                     <div className="flex items-start gap-3">
                       <button
+                        type="button"
                         onClick={() => toggleGoal(goal)}
                         disabled={busy}
                         aria-label="Toggle goal completion"
@@ -1048,9 +1039,7 @@ export default function Home() {
                             : "border-hf-border"
                         }`}
                       >
-                        {goal.is_completed ? (
-                          <Check className="h-4 w-4" strokeWidth={2.5} />
-                        ) : null}
+                        {goal.is_completed ? "✓" : ""}
                       </button>
 
                       <div className="min-w-0 flex-1">
@@ -1071,11 +1060,11 @@ export default function Home() {
                         )}
 
                         <div className="mt-2 flex flex-wrap gap-2">
-                          <span className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-deep">
+                          <span className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-primary">
                             {goal.category || "Personal"}
                           </span>
 
-                          <span className="rounded-full border border-hf-primary/30 bg-hf-primary/10 px-3 py-1 text-xs font-semibold text-hf-primary">
+                          <span className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-deep">
                             Competition
                           </span>
 
@@ -1088,7 +1077,7 @@ export default function Home() {
                           )}
                         </div>
 
-                        <div className="mt-4 rounded-2xl border border-hf-border bg-hf-bg p-4">
+                        <div className="mt-4 rounded-2xl border border-hf-border bg-hf-surface p-4">
                           <p className="text-sm font-semibold text-hf-text">
                             {hasProof
                               ? "✓ Proof uploaded — posted to feed"
@@ -1100,7 +1089,7 @@ export default function Home() {
                               : "Upload a photo or video to automatically complete this goal and share it to your feed."}
                           </p>
 
-                          <label className="mt-3 inline-flex cursor-pointer rounded-full bg-hf-surface px-4 py-2 text-xs font-semibold text-hf-deep transition hover:bg-hf-surface-hover">
+                          <label className="mt-3 inline-flex cursor-pointer rounded-full bg-hf-primary px-4 py-2 text-xs font-semibold text-white hover:bg-hf-primary-hover">
                             {busy ? "Uploading..." : "Upload photo or video"}
                             <input
                               type="file"
@@ -1126,9 +1115,8 @@ export default function Home() {
                                       href={proof.signedUrl}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="inline-flex items-center gap-2 rounded-xl border border-hf-border bg-hf-card px-3 py-2 text-xs font-semibold text-hf-primary hover:bg-hf-surface"
+                                      className="inline-flex items-center gap-2 rounded-xl border border-hf-border bg-hf-card px-3 py-2 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
                                     >
-                                      <ImageIcon className="h-4 w-4 text-hf-primary" />
                                       Open HEIC proof →
                                     </a>
                                   ) : (
@@ -1176,7 +1164,6 @@ export default function Home() {
         </footer>
       </div>
 
-      {/* 5-Step Goal Creation Wizard */}
       {showForm && (
         <GoalWizard
           today={today}
@@ -1186,7 +1173,6 @@ export default function Home() {
         />
       )}
 
-      {/* Expanded Personal Goal View */}
       {selectedGoal && (
         <PersonalGoalModal
           goal={selectedGoal}
