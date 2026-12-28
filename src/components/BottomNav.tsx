@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { House, Newspaper, Timer, Users, UserRound } from "lucide-react";
@@ -12,7 +13,7 @@ const NAV_ITEMS = [
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 
-export default function BottomNav() {
+function BottomNavInner() {
   const pathname = usePathname();
 
   if (pathname === "/login" || pathname === "/signup") {
@@ -53,5 +54,13 @@ export default function BottomNav() {
         })}
       </div>
     </nav>
+  );
+}
+
+export default function BottomNav() {
+  return (
+    <Suspense fallback={null}>
+      <BottomNavInner />
+    </Suspense>
   );
 }

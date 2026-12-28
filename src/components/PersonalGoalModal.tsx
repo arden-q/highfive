@@ -6,6 +6,7 @@ import {
   GoalMilestone,
   GoalNote,
   MEASUREMENT_OPTIONS,
+  MeasurementType,
   MilestoneStatus,
   getMeasurementUnit,
 } from "@/types/goals";
@@ -42,7 +43,7 @@ type Props = {
   ) => Promise<void>;
 };
 
-const NEXT_STATUS: Record<MilestoneStatus, MilestoneStatus> = {
+const STATUS_CYCLE: Record<MilestoneStatus, MilestoneStatus> = {
   not_started: "in_progress",
   in_progress: "completed",
   completed: "not_started",
@@ -67,338 +68,363 @@ export default function PersonalGoalModal({
   onAddNote,
 }: Props) {
   const [newMilestoneTitle, setNewMilestoneTitle] = useState("");
-  const [editingMilestoneId, setEditingMilestoneId] = useState<string | null>(
-    null
-  );
-  const [editingMilestoneTitle, setEditingMilestoneTitle] = useState("");
+  const [addingMilestone, setAddingMilestone] = useState(false);
 
-  const [newNote, setNewNote] = useState("");
-  const [noteMilestoneId, setNoteMilestoneId] = useState<string>("");
-
-  const [whyText, setWhyText] = useState(goal.why_it_matters || "");
-  const [nextActionText, setNextActionText] = useState(goal.next_action || "");
-  const [targetDate, setTargetDate] = useState(goal.target_date || "");
+  const [whyItMatters, setWhyItMatters] = useState(goal.why_it_matters || "");
+  const [nextAction, setNextAction] = useState(goal.next_action || "");
   const [weeklyCommitment, setWeeklyCommitment] = useState(
     goal.weekly_commitment ? String(goal.weekly_commitment) : ""
   );
-  const [measurementType, setMeasurementType] = useState(
-    goal.measurement_type || "milestones"
+  const [targetDate, setTargetDate] = useState(goal.target_date || "");
+  const [measurementType, setMeasurementType] = useState<MeasurementType>(
+    goal.measurement_type ?? "milestones"
   );
+  const [savingDetails, setSavingDetails] = useState(false);
 
-  const [savingMeta, setSavingMeta] = useState(false);
-  const [celebration, setCelebration] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>("");
+  const [savingNote, setSavingNote] = useState(false);
 
   const completedCount = milestones.filter(
     (m) => m.status === "completed"
   ).length;
-  const totalCount = milestones.length;
-  const unitLabel = getMeasurementUnit(goal.measurement_type);
-
-  const completedMilestones = milestones.filter(
-    (m) => m.status === "completed"
-  );
-  const upcomingMilestones = milestones.filter(
-    (m) => m.status !== "completed"
-  );
-
-  async function handleCycleStatus(milestone: GoalMilestone) {
-    const next = NEXT_STATUS[milestone.status];
-    await onUpdateMilestone(milestone.id, { status: next });
-
-    if (next === "completed") {
-      setCelebration(`Milestone reached: "${milestone.title}"`);
-      setTimeout(() => setCelebration(""), 3200);
-    }
-  }
+  const unitLabel = getMeasurementUnit(measurementType);
 
   async function handleAddMilestone() {
     const trimmed = newMilestoneTitle.trim();
     if (!trimmed) return;
+    setAddingMilestone(true);
     await onAddMilestone(goal.id, trimmed);
     setNewMilestoneTitle("");
-  }
-
-  async function handleSaveMilestoneEdit(milestoneId: string) {
-    const trimmed = editingMilestoneTitle.trim();
-    if (!trimmed) return;
-    await onUpdateMilestone(milestoneId, { title: trimmed });
-    setEditingMilestoneId(null);
-    setEditingMilestoneTitle("");
-  }
-
-  async function handleAddNote() {
-    const trimmed = newNote.trim();
-    if (!trimmed) return;
-    await onAddNote(goal.id, trimmed, noteMilestoneId || null);
-    setNewNote("");
-    setNoteMilestoneId("");
+    setAddingMilestone(false);
   }
 
   async function handleSaveDetails() {
-    setSavingMeta(true);
+    setSavingDetails(true);
     const parsedCommitment = weeklyCommitment
       ? Math.min(7, Math.max(1, Number.parseInt(weeklyCommitment, 10)))
       : null;
 
     await onUpdateGoal(goal.id, {
-      why_it_matters: whyText.trim() || null,
-      next_action: nextActionText.trim() || null,
-      target_date: targetDate || null,
+      why_it_matters: whyItMatters.trim() || null,
+      next_action: nextAction.trim() || null,
       weekly_commitment:
         parsedCommitment && !Number.isNaN(parsedCommitment)
           ? parsedCommitment
           : null,
+      target_date: targetDate || null,
       measurement_type: measurementType,
     });
-    setSavingMeta(false);
+    setSavingDetails(false);
+  }
+
+  async function handleAddNote() {
+    const trimmed = noteContent.trim();
+    if (!trimmed) return;
+    setSavingNote(true);
+    await onAddNote(goal.id, trimmed, selectedMilestoneId || null);
+    setNoteContent("");
+    setSelectedMilestoneId("");
+    setSavingNote(false);
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a2d27]/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#060b14]/70 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="hf-animate-modal max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-hf-card p-6 shadow-xl sm:p-8"
+        className="hf-animate-modal flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-hf-border bg-hf-card text-hf-text shadow-xl sm:max-w-xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#f0eee6] pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-hf-border px-6 py-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-primary">
+              <span className="rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
                 {goal.category || "Personal"}
               </span>
               {goal.weekly_commitment && (
-                <span className="rounded-full bg-[#f5f4ec] px-3 py-1 text-xs font-semibold text-[#65695f]">
-                  {weeklyCheckinCount}/{goal.weekly_commitment} sessions this
-                  week
+                <span className="rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-medium text-hf-secondary">
+                  {weeklyCheckinCount}/{goal.weekly_commitment} sessions this week
                 </span>
               )}
             </div>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-hf-text">
+            <h2 className="mt-2 text-xl font-bold tracking-tight">
               {goal.title}
             </h2>
-            {totalCount > 0 && (
-              <p className="mt-1 text-sm text-hf-secondary">
-                {completedCount}/{totalCount} {unitLabel}
-              </p>
-            )}
+            <p className="mt-0.5 text-xs text-hf-secondary">
+              {completedCount}/{milestones.length} {unitLabel}
+            </p>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Close goal view"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f2f0e9] text-lg text-[#65695f] transition hover:bg-[#e8e5dc]"
+            aria-label="Close goal modal"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-hf-surface text-lg text-hf-secondary transition hover:bg-hf-surface-hover hover:text-hf-text"
           >
             ×
           </button>
         </div>
 
-        {/* Subtle milestone celebration banner */}
-        {celebration && (
-          <div className="hf-animate-milestone mt-4 rounded-2xl bg-[#eaf4eb] px-4 py-3 text-sm font-semibold text-[#43835e]">
-            {celebration}
-          </div>
-        )}
-
-        {/* Why it matters & Next action */}
-        <section className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl bg-hf-bg p-4">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-hf-secondary">
-              Why it matters
-            </label>
-            <textarea
-              value={whyText}
-              onChange={(e) => setWhyText(e.target.value)}
-              placeholder="Your personal reason for pursuing this..."
-              rows={2}
-              className="mt-1.5 w-full resize-none rounded-xl border border-hf-border bg-white px-3 py-2 text-sm text-hf-text outline-none focus:border-hf-primary"
-            />
-          </div>
-
-          <div className="rounded-2xl bg-hf-bg p-4">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-hf-secondary">
-              Next action
-            </label>
-            <textarea
-              value={nextActionText}
-              onChange={(e) => setNextActionText(e.target.value)}
-              placeholder="What is the very next step you'll take?"
-              rows={2}
-              className="mt-1.5 w-full resize-none rounded-xl border border-hf-border bg-white px-3 py-2 text-sm text-hf-text outline-none focus:border-hf-primary"
-            />
-          </div>
-        </section>
-
-        {/* Editable target date, measurement, weekly commitment */}
-        <section className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl bg-[#f5f4ec] p-4">
-          <div className="min-w-[140px] flex-1">
-            <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-              Measurement
-            </label>
-            <select
-              value={measurementType}
-              onChange={(e) =>
-                setMeasurementType(e.target.value as Goal["measurement_type"])
-              }
-              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-hf-primary"
-            >
-              {MEASUREMENT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="min-w-[130px] flex-1">
-            <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-              Target date
-            </label>
-            <input
-              type="date"
-              value={targetDate}
-              onChange={(e) => setTargetDate(e.target.value)}
-              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-hf-primary"
-            />
-          </div>
-
-          <div className="w-28">
-            <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-              Weekly goal
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={7}
-              value={weeklyCommitment}
-              onChange={(e) => setWeeklyCommitment(e.target.value)}
-              placeholder="e.g. 4"
-              className="w-full rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-xs outline-none focus:border-hf-primary"
-            />
-          </div>
-
-          <button
-            onClick={handleSaveDetails}
-            disabled={savingMeta}
-            className="rounded-xl bg-hf-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-60"
-          >
-            {savingMeta ? "Saving..." : "Save details"}
-          </button>
-        </section>
-
-        {/* Milestones */}
-        <section className="mt-7">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-hf-text">Milestones</h3>
-            <span className="text-xs text-hf-secondary">
-              Tap status to update progress
-            </span>
-          </div>
-
-          {totalCount > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+        {/* Scrollable Body */}
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+          {/* Milestone Bar */}
+          {milestones.length > 0 && (
+            <div className="flex gap-1.5">
               {milestones.map((m) => (
                 <div
                   key={m.id}
-                  title={`${m.title} — ${STATUS_LABEL[m.status]}`}
-                  className={`h-2.5 flex-1 min-w-[20px] rounded-full transition-all duration-500 ease-out ${
+                  title={`${m.title} (${STATUS_LABEL[m.status]})`}
+                  className={`h-2 flex-1 rounded-full transition-all duration-300 ${
                     m.status === "completed"
-                      ? "hf-animate-milestone bg-hf-primary"
+                      ? "bg-hf-primary"
                       : m.status === "in_progress"
-                        ? "bg-[#e9d294]"
-                        : "bg-[#ebe8e0]"
+                        ? "bg-hf-deep"
+                        : "bg-hf-surface"
                   }`}
                 />
               ))}
             </div>
           )}
 
-          {/* Upcoming milestones */}
-          <div className="mt-4 space-y-2">
-            {upcomingMilestones.map((m) => (
-              <div
-                key={m.id}
-                className="flex items-center gap-3 rounded-2xl border border-hf-border bg-white p-3 transition hover:border-[#d9dfd6]"
+          {/* Milestones */}
+          <section>
+            <h3 className="text-sm font-bold text-hf-text">Milestones</h3>
+            <p className="mt-0.5 text-xs text-hf-secondary">
+              Tap a milestone status to cycle between Not started, In progress,
+              and Completed.
+            </p>
+
+            <div className="mt-3 flex gap-2">
+              <input
+                value={newMilestoneTitle}
+                onChange={(e) => setNewMilestoneTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddMilestone();
+                  }
+                }}
+                placeholder={
+                  MEASUREMENT_OPTIONS.find((m) => m.value === measurementType)
+                    ?.placeholder || "Add a milestone..."
+                }
+                className="flex-1 rounded-xl border border-hf-border bg-hf-bg px-3.5 py-2.5 text-sm text-hf-text outline-none focus:border-hf-primary"
+              />
+              <button
+                type="button"
+                onClick={handleAddMilestone}
+                disabled={addingMilestone || !newMilestoneTitle.trim()}
+                className="rounded-xl bg-hf-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-50"
               >
-                <button
-                  onClick={() => handleCycleStatus(m)}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition active:scale-[0.97] ${
-                    m.status === "in_progress"
-                      ? "bg-hf-surface text-[#92794e]"
-                      : "bg-hf-surface text-[#777c70] hover:bg-hf-surface"
-                  }`}
-                >
-                  {STATUS_LABEL[m.status]}
-                </button>
+                {addingMilestone ? "Adding..." : "+ Add"}
+              </button>
+            </div>
 
-                {editingMilestoneId === m.id ? (
-                  <div className="flex flex-1 gap-2">
-                    <input
-                      value={editingMilestoneTitle}
-                      onChange={(e) => setEditingMilestoneTitle(e.target.value)}
-                      className="flex-1 rounded-lg border border-[#e5e2d9] px-2 py-1 text-sm outline-none focus:border-hf-primary"
-                    />
-                    <button
-                      onClick={() => handleSaveMilestoneEdit(m.id)}
-                      className="text-xs font-semibold text-hf-secondary"
-                    >
-                      Save
-                    </button>
-                  </div>
-                ) : (
-                  <span className="flex-1 text-sm text-hf-text">
-                    {m.title}
-                  </span>
-                )}
-
-                {editingMilestoneId !== m.id && (
-                  <button
-                    onClick={() => {
-                      setEditingMilestoneId(m.id);
-                      setEditingMilestoneTitle(m.title);
-                    }}
-                    className="text-xs text-hf-secondary hover:text-hf-text"
+            {milestones.length > 0 ? (
+              <ul className="mt-3 space-y-2">
+                {milestones.map((m) => (
+                  <li
+                    key={m.id}
+                    className="hf-animate-milestone flex items-center justify-between gap-2 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm"
                   >
-                    Edit
-                  </button>
-                )}
-
-                <button
-                  onClick={() => onDeleteMilestone(m.id)}
-                  className="text-xs text-[#b0a8a0] hover:text-red-500"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-
-            {/* Completed milestones */}
-            {completedMilestones.length > 0 && (
-              <div className="pt-2">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#91ad96]">
-                  Completed ({completedMilestones.length})
-                </p>
-                <div className="space-y-1.5">
-                  {completedMilestones.map((m) => (
-                    <div
-                      key={m.id}
-                      className="hf-animate-milestone flex items-center gap-3 rounded-2xl bg-[#f5f8f5] px-3 py-2.5"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateMilestone(m.id, {
+                          status: STATUS_CYCLE[m.status],
+                        })
+                      }
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
-                      <button
-                        onClick={() => handleCycleStatus(m)}
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-hf-primary text-xs text-white transition active:scale-[0.95]"
-                        title="Mark incomplete"
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          m.status === "completed"
+                            ? "bg-hf-primary text-white"
+                            : m.status === "in_progress"
+                              ? "bg-hf-card text-hf-deep"
+                              : "bg-hf-bg text-hf-secondary"
+                        }`}
                       >
-                        ✓
-                      </button>
-                      <span className="flex-1 text-sm text-hf-secondary line-through">
+                        {STATUS_LABEL[m.status]}
+                      </span>
+                      <span
+                        className={`truncate font-medium ${
+                          m.status === "completed"
+                            ? "text-hf-secondary line-through"
+                            : "text-hf-text"
+                        }`}
+                      >
                         {m.title}
                       </span>
-                      {m.completed_at && (
-                        <span className="text-[11px] text-hf-secondary">
-                          {new Date(m.completed_at).toLocaleDateString(
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onDeleteMilestone(m.id)}
+                      aria-label={`Delete ${m.title}`}
+                      className="rounded-lg px-2 py-1 text-xs text-hf-secondary hover:bg-[var(--hf-danger-bg)] hover:text-[var(--hf-danger)]"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 rounded-2xl border border-dashed border-hf-border p-4 text-center text-xs text-hf-secondary">
+                No milestones yet. Add your first step above.
+              </p>
+            )}
+          </section>
+
+          {/* Goal Direction & Commitment */}
+          <section className="space-y-3 rounded-2xl border border-hf-border bg-hf-bg p-4">
+            <h3 className="text-sm font-bold text-hf-text">
+              Direction & commitment
+            </h3>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-hf-secondary">
+                Immediate next action
+              </label>
+              <input
+                value={nextAction}
+                onChange={(e) => setNextAction(e.target.value)}
+                placeholder="What is the very next thing to do?"
+                className="w-full rounded-xl border border-hf-border bg-hf-card px-3.5 py-2.5 text-sm text-hf-text outline-none focus:border-hf-primary"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-hf-secondary">
+                Why it matters
+              </label>
+              <textarea
+                value={whyItMatters}
+                onChange={(e) => setWhyItMatters(e.target.value)}
+                placeholder="Why is this meaningful to you?"
+                rows={2}
+                className="w-full resize-none rounded-xl border border-hf-border bg-hf-card px-3.5 py-2.5 text-sm text-hf-text outline-none focus:border-hf-primary"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-hf-secondary">
+                  Measurement
+                </label>
+                <select
+                  value={measurementType}
+                  onChange={(e) =>
+                    setMeasurementType(e.target.value as MeasurementType)
+                  }
+                  className="w-full rounded-xl border border-hf-border bg-hf-card px-3 py-2 text-xs text-hf-text outline-none focus:border-hf-primary"
+                >
+                  {MEASUREMENT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-hf-secondary">
+                  Sessions / week
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={7}
+                  value={weeklyCommitment}
+                  onChange={(e) => setWeeklyCommitment(e.target.value)}
+                  placeholder="1–7"
+                  className="w-full rounded-xl border border-hf-border bg-hf-card px-3 py-2 text-xs text-hf-text outline-none focus:border-hf-primary"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-hf-secondary">
+                  Target date
+                </label>
+                <input
+                  type="date"
+                  value={targetDate}
+                  onChange={(e) => setTargetDate(e.target.value)}
+                  className="w-full rounded-xl border border-hf-border bg-hf-card px-3 py-2 text-xs text-hf-text outline-none focus:border-hf-primary"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveDetails}
+              disabled={savingDetails}
+              className="rounded-xl bg-hf-surface px-4 py-2 text-xs font-semibold text-hf-deep transition hover:bg-hf-surface-hover disabled:opacity-50"
+            >
+              {savingDetails ? "Saving..." : "Save details"}
+            </button>
+          </section>
+
+          {/* Progress Notes */}
+          <section className="space-y-3">
+            <h3 className="text-sm font-bold text-hf-text">Progress notes</h3>
+
+            <textarea
+              value={noteContent}
+              onChange={(e) => setNoteContent(e.target.value)}
+              placeholder="Log a quick note on what you learned or finished..."
+              rows={2}
+              className="w-full resize-none rounded-xl border border-hf-border bg-hf-bg px-3.5 py-2.5 text-sm text-hf-text outline-none focus:border-hf-primary"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {milestones.length > 0 ? (
+                <select
+                  value={selectedMilestoneId}
+                  onChange={(e) => setSelectedMilestoneId(e.target.value)}
+                  className="rounded-xl border border-hf-border bg-hf-bg px-3 py-2 text-xs text-hf-secondary outline-none focus:border-hf-primary"
+                >
+                  <option value="">General goal note</option>
+                  {milestones.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      Milestone: {m.title}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span />
+              )}
+
+              <button
+                type="button"
+                onClick={handleAddNote}
+                disabled={savingNote || !noteContent.trim()}
+                className="rounded-xl bg-hf-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-50"
+              >
+                {savingNote ? "Saving note..." : "Add note"}
+              </button>
+            </div>
+
+            {notes.length > 0 && (
+              <div className="space-y-2 pt-1">
+                {notes.map((note) => {
+                  const linked = milestones.find(
+                    (m) => m.id === note.milestone_id
+                  );
+                  return (
+                    <div
+                      key={note.id}
+                      className="rounded-2xl border border-hf-border bg-hf-surface/70 px-4 py-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-hf-secondary">
+                        <span>
+                          {linked ? `Milestone: ${linked.title}` : "Goal note"}
+                        </span>
+                        <span>
+                          {new Date(note.created_at).toLocaleDateString(
                             "en-US",
                             {
                               month: "short",
@@ -406,113 +432,17 @@ export default function PersonalGoalModal({
                             }
                           )}
                         </span>
-                      )}
+                      </div>
+                      <p className="mt-1.5 whitespace-pre-wrap text-sm text-hf-text">
+                        {note.content}
+                      </p>
                     </div>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             )}
-          </div>
-
-          {/* Add milestone input */}
-          <div className="mt-3 flex gap-2">
-            <input
-              value={newMilestoneTitle}
-              onChange={(e) => setNewMilestoneTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddMilestone();
-                }
-              }}
-              placeholder="Add a new milestone..."
-              className="flex-1 rounded-xl border border-hf-border bg-hf-bg px-3.5 py-2.5 text-sm outline-none focus:border-hf-primary"
-            />
-            <button
-              onClick={handleAddMilestone}
-              disabled={!newMilestoneTitle.trim()}
-              className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-[#557059] transition hover:bg-[#dce6db] disabled:opacity-50"
-            >
-              + Add
-            </button>
-          </div>
-        </section>
-
-        {/* Progress history & reflections */}
-        <section className="mt-7 border-t border-[#f0eee6] pt-6">
-          <h3 className="text-base font-bold text-hf-text">
-            Progress notes & reflections
-          </h3>
-
-          <div className="mt-3 space-y-2">
-            <textarea
-              value={newNote}
-              onChange={(e) => setNewNote(e.target.value)}
-              placeholder="Write a quick reflection or note on your progress..."
-              rows={2}
-              className="w-full resize-none rounded-xl border border-hf-border bg-hf-bg px-3.5 py-2.5 text-sm outline-none focus:border-hf-primary"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <select
-                value={noteMilestoneId}
-                onChange={(e) => setNoteMilestoneId(e.target.value)}
-                className="rounded-xl border border-hf-border bg-white px-3 py-1.5 text-xs text-[#65695f] outline-none"
-              >
-                <option value="">General note</option>
-                {milestones.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    Re: {m.title}
-                  </option>
-                ))}
-              </select>
-              <button
-                onClick={handleAddNote}
-                disabled={!newNote.trim()}
-                className="rounded-full bg-hf-surface px-4 py-1.5 text-xs font-semibold text-hf-primary transition hover:bg-hf-surface-hover disabled:opacity-50"
-              >
-                Add note
-              </button>
-            </div>
-          </div>
-
-          {notes.length === 0 ? (
-            <p className="mt-4 text-xs text-hf-secondary">
-              No progress notes yet.
-            </p>
-          ) : (
-            <div className="mt-4 space-y-2.5">
-              {notes.map((note) => {
-                const linkedMilestone = milestones.find(
-                  (m) => m.id === note.milestone_id
-                );
-                return (
-                  <div
-                    key={note.id}
-                    className="hf-animate-card rounded-2xl bg-hf-bg p-3.5 text-sm"
-                  >
-                    <div className="flex items-center justify-between text-[11px] text-hf-secondary">
-                      <span>
-                        {new Date(note.created_at).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </span>
-                      {linkedMilestone && (
-                        <span className="font-semibold text-hf-primary">
-                          {linkedMilestone.title}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 whitespace-pre-wrap text-hf-text">
-                      {note.content}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+          </section>
+        </div>
       </div>
     </div>
   );

@@ -210,7 +210,7 @@ function UserProfileContent() {
         </p>
         <a
           href="/friends"
-          className="mt-4 inline-block rounded-full bg-hf-surface px-5 py-2 text-sm font-semibold"
+          className="mt-4 inline-block rounded-full bg-hf-surface px-5 py-2 text-sm font-semibold text-hf-deep"
         >
           ← Back to friends
         </a>
@@ -222,21 +222,21 @@ function UserProfileContent() {
 
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
-      <div className="mx-auto max-w-3xl rounded-3xl bg-hf-card p-6 shadow-sm sm:p-8">
-        <div className="flex items-center justify-between border-b border-[var(--hf-border)] pb-4">
+      <div className="mx-auto max-w-3xl rounded-3xl border border-hf-border bg-hf-card p-6 shadow-sm sm:p-8">
+        <div className="flex items-center justify-between border-b border-hf-border pb-4">
           <a
             href="/friends"
-            className="text-sm font-semibold text-[var(--hf-text-secondary)] hover:text-hf-text"
+            className="text-sm font-semibold text-hf-secondary hover:text-hf-text"
           >
             ← Friends
           </a>
           <span className="text-xl font-bold text-hf-primary">
-            highfive <span className="text-hf-primary">✳</span>
+            highfive <span className="inline-block h-2 w-2 rounded-full bg-hf-primary" />
           </span>
         </div>
 
         <section className="flex flex-wrap items-center gap-6 py-7">
-          <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-[var(--hf-surface)] bg-gradient-to-br from-[#398beb] to-[#174a85] text-3xl font-bold text-white">
+          <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-hf-surface bg-gradient-to-br from-[#398beb] to-[#174a85] text-3xl font-bold text-white">
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}
@@ -254,17 +254,17 @@ function UserProfileContent() {
             <h1 className="text-2xl font-bold tracking-tight">
               {profile.display_name || "Highfive member"}
             </h1>
-            <p className="text-sm text-[var(--hf-text-secondary)]">
+            <p className="text-sm text-hf-secondary">
               @{profile.username || "username"}
             </p>
-            <p className="mt-2 text-sm text-[var(--hf-text-secondary)]">
+            <p className="mt-2 text-sm text-hf-secondary">
               {profile.bio || "No bio yet."}
             </p>
 
             {isMe ? (
               <a
                 href="/profile"
-                className="mt-3 inline-block rounded-xl bg-hf-surface px-4 py-2 text-xs font-bold text-hf-primary"
+                className="mt-3 inline-block rounded-xl bg-hf-surface px-4 py-2 text-xs font-bold text-hf-deep"
               >
                 Edit Profile
               </a>
@@ -275,8 +275,8 @@ function UserProfileContent() {
                   disabled={busyFollow}
                   className={`mt-3 rounded-xl px-5 py-2 text-xs font-bold ${
                     isFollowing
-                      ? "bg-hf-surface text-hf-primary"
-                      : "bg-[var(--hf-primary)] text-white"
+                      ? "bg-hf-surface text-hf-deep"
+                      : "bg-hf-primary text-white"
                   }`}
                 >
                   {busyFollow ? "..." : isFollowing ? "Following" : "Follow"}
@@ -287,37 +287,37 @@ function UserProfileContent() {
         </section>
 
         {error && (
-          <p className="mb-4 rounded-xl bg-[#fceeee] p-3 text-xs text-[#b94c4c]">
+          <p className="mb-4 rounded-xl bg-[var(--hf-danger-bg)] p-3 text-xs text-[var(--hf-danger)]">
             {error}
           </p>
         )}
 
-        <section className="mb-6 flex items-center justify-around rounded-2xl bg-[var(--hf-surface)] py-4">
+        <section className="mb-6 flex items-center justify-around rounded-2xl border border-hf-border bg-hf-surface py-4">
           <div className="text-center">
-            <p className="text-xl font-bold text-[var(--hf-primary)]">{proofs.length}</p>
+            <p className="text-xl font-bold text-hf-primary">{proofs.length}</p>
             <p className="text-xs text-hf-secondary">Wins</p>
           </div>
-          <div className="h-8 w-px bg-[var(--hf-border)]" />
+          <div className="h-8 w-px bg-hf-border" />
           <div className="text-center">
-            <p className="text-xl font-bold text-[var(--hf-primary)]">{followersCount}</p>
+            <p className="text-xl font-bold text-hf-primary">{followersCount}</p>
             <p className="text-xs text-hf-secondary">Followers</p>
           </div>
-          <div className="h-8 w-px bg-[var(--hf-border)]" />
+          <div className="h-8 w-px bg-hf-border" />
           <div className="text-center">
-            <p className="text-xl font-bold text-[var(--hf-primary)]">{followingCount}</p>
+            <p className="text-xl font-bold text-hf-primary">{followingCount}</p>
             <p className="text-xs text-hf-secondary">Following</p>
           </div>
         </section>
 
-        <div className="flex gap-6 border-b border-[var(--hf-border)]">
+        <div className="flex gap-6 border-b border-hf-border">
           {(["Posts", "Wins", "About"] as const).map((item) => (
             <button
               key={item}
               onClick={() => setTab(item)}
               className={`border-b-[3px] px-2 pb-3 text-sm font-bold transition ${
                 tab === item
-                  ? "border-[var(--hf-primary)] text-[var(--hf-primary)]"
-                  : "border-transparent text-[var(--hf-text-secondary)]"
+                  ? "border-hf-primary text-hf-primary"
+                  : "border-transparent text-hf-secondary"
               }`}
             >
               {item === "Wins" ? `Wins (${proofs.length})` : item}
@@ -327,7 +327,7 @@ function UserProfileContent() {
 
         {tab === "Posts" ? (
           posts.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[var(--hf-text-secondary)]">
+            <p className="py-10 text-center text-sm text-hf-secondary">
               No posts yet.
             </p>
           ) : (
@@ -335,12 +335,12 @@ function UserProfileContent() {
               {posts.map((post) => (
                 <article
                   key={post.id}
-                  className="rounded-2xl bg-[var(--hf-surface)] p-4 text-sm"
+                  className="rounded-2xl border border-hf-border bg-hf-surface p-4 text-sm"
                 >
                   <p className="whitespace-pre-wrap text-hf-text">
                     {post.content}
                   </p>
-                  <p className="mt-2 text-xs text-[var(--hf-text-secondary)]">
+                  <p className="mt-2 text-xs text-hf-secondary">
                     {new Date(post.created_at).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
@@ -352,7 +352,7 @@ function UserProfileContent() {
           )
         ) : tab === "Wins" ? (
           proofs.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[var(--hf-text-secondary)]">
+            <p className="py-10 text-center text-sm text-hf-secondary">
               No competition wins visible yet.
             </p>
           ) : (
@@ -365,9 +365,9 @@ function UserProfileContent() {
                 return (
                   <article
                     key={proof.id}
-                    className="overflow-hidden rounded-2xl bg-[var(--hf-surface)]"
+                    className="overflow-hidden rounded-2xl border border-hf-border bg-hf-surface"
                   >
-                    <div className="grid h-44 w-full place-items-center bg-[#eae7de]">
+                    <div className="grid h-44 w-full place-items-center bg-hf-bg">
                       {!proof.signedUrl ? (
                         <span className="text-xs text-hf-secondary">
                           Preview unavailable
@@ -377,9 +377,9 @@ function UserProfileContent() {
                           href={proof.signedUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded-xl bg-hf-card px-3 py-2 text-xs font-bold text-[var(--hf-primary)]"
+                          className="rounded-xl bg-hf-card px-3 py-2 text-xs font-bold text-hf-primary"
                         >
-                          📸 Open HEIC proof →
+                          Open HEIC proof →
                         </a>
                       ) : proof.media_type === "image" ? (
                         <a
@@ -411,7 +411,7 @@ function UserProfileContent() {
                           href={proof.signedUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-1 inline-block text-[11px] font-bold text-[var(--hf-primary)]"
+                          className="mt-1 inline-block text-[11px] font-bold text-hf-primary"
                         >
                           Open full proof →
                         </a>
@@ -423,11 +423,11 @@ function UserProfileContent() {
             </div>
           )
         ) : (
-          <div className="mt-5 rounded-2xl bg-[var(--hf-surface)] p-5 text-sm">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--hf-primary)]">
+          <div className="mt-5 rounded-2xl border border-hf-border bg-hf-surface p-5 text-sm">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-hf-primary">
               About
             </p>
-            <p className="mt-2 text-[var(--hf-text-secondary)]">
+            <p className="mt-2 text-hf-secondary">
               {profile.bio || "This person hasn't added a bio yet."}
             </p>
           </div>
