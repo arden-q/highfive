@@ -1,10 +1,20 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Flame, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import PageHeader from "@/components/PageHeader";
+
+type LeaderboardRow = {
+  userId: string;
+  name: string;
+  username: string | null;
+  streak: number;
+  totalCheckins: number;
+  isMe: boolean;
+};
 
 type ChallengeGoal = {
   id: string;
@@ -16,84 +26,201 @@ type ChallengeGoal = {
   username: string | null;
 };
 
+function getLocalDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getPreviousDate(dateString: string) {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() - 1);
+  return getLocalDate(date);
+}
+
+function calculateStreak(dates: Set<string>, today: string) {
+  let current = dates.has(today) ? today : getPreviousDate(today);
+  if (!dates.has(current)) return 0;
+
+  let streak = 0;
+  while (dates.has(current)) {
+    streak++;
+    current = getPreviousDate(current);
+  }
+  return streak;
+}
+
 function ChallengesContent() {
   const supabase = useMemo(() => createClient(), []);
   const searchParams = useSearchParams();
   const joinId = searchParams.get("join");
 
   const [userId, setUserId] = useState<string | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
   const [title, setTitle] = useState("");
   const [joinCode, setJoinCode] = useState(joinId || "");
   const [activeChallengeId, setActiveChallengeId] = useState<string | null>(
     joinId
   );
   const [entries, setEntries] = useState<ChallengeGoal[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadingBoard, setLoadingBoard] = useState(true);
+  const [loadingEntries, setLoadingEntries] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setUserId(user.id);
-    });
-  }, [supabase]);
-
-  async function loadChallenge(challengeId: string) {
-    setLoading(true);
+  const loadLeaderboard = useCallback(async () => {
+    setLoadingBoard(true);
     setError("");
 
-    const { data: goalsData, error: goalsErr } = await supabase
-      .from("goals")
-      .select("id, user_id, title, challenge_id, is_completed")
-      .eq("challenge_id", challengeId);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    if (goalsErr) {
-      setError(goalsErr.message);
-      setLoading(false);
+    if (!user) {
+      setUserId(null);
+      setLeaderboard([]);
+      setLoadingBoard(false);
       return;
     }
 
-    const rows = goalsData || [];
-    const userIds = [...new Set(rows.map((r) => r.user_id))];
-    const profileMap: Record<
-      string,
-      { display_name: string | null; username: string | null }
-    > = {};
+    setUserId(user.id);
 
-    if (userIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, display_name, username")
-        .in("id", userIds);
+    const { data: followRows, error: followErr } = await supabase
+      .from("follows")
+      .select("following_id")
+      .eq("follower_id", user.id);
 
-      for (const p of profiles || []) {
-        profileMap[p.id] = {
-          display_name: p.display_name,
-          username: p.username,
-        };
-      }
+    if (followErr) {
+      setError(followErr.message);
+      setLoadingBoard(false);
+      return;
     }
 
-    setEntries(
-      rows.map((r) => ({
-        ...r,
-        display_name:
-          profileMap[r.user_id]?.display_name ||
-          profileMap[r.user_id]?.username ||
-          "Member",
-        username: profileMap[r.user_id]?.username || null,
-      }))
+    const memberIds = Array.from(
+      new Set([user.id, ...(followRows || []).map((f) => f.following_id)])
     );
-    setActiveChallengeId(challengeId);
-    setLoading(false);
-  }
+
+    const [profilesRes, checkinsRes] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id, display_name, username")
+        .in("id", memberIds),
+      supabase
+        .from("goal_checkins")
+        .select("user_id, checkin_date")
+        .in("user_id", memberIds),
+    ]);
+
+    if (profilesRes.error) setError(profilesRes.error.message);
+    if (checkinsRes.error) setError(checkinsRes.error.message);
+
+    const profileMap = new Map<
+      string,
+      { display_name: string | null; username: string | null }
+    >();
+    for (const p of profilesRes.data || []) {
+      profileMap.set(p.id, {
+        display_name: p.display_name,
+        username: p.username,
+      });
+    }
+
+    const datesByUser = new Map<string, Set<string>>();
+    const totalByUser = new Map<string, number>();
+
+    for (const row of checkinsRes.data || []) {
+      const set = datesByUser.get(row.user_id) || new Set<string>();
+      set.add(row.checkin_date);
+      datesByUser.set(row.user_id, set);
+      totalByUser.set(row.user_id, (totalByUser.get(row.user_id) || 0) + 1);
+    }
+
+    const today = getLocalDate(new Date());
+    const rows: LeaderboardRow[] = memberIds.map((id) => {
+      const prof = profileMap.get(id);
+      return {
+        userId: id,
+        name: prof?.display_name || prof?.username || "Highfive member",
+        username: prof?.username || null,
+        streak: calculateStreak(datesByUser.get(id) || new Set<string>(), today),
+        totalCheckins: totalByUser.get(id) || 0,
+        isMe: id === user.id,
+      };
+    });
+
+    rows.sort((a, b) => {
+      if (b.streak !== a.streak) return b.streak - a.streak;
+      return b.totalCheckins - a.totalCheckins;
+    });
+
+    setLeaderboard(rows);
+    setLoadingBoard(false);
+  }, [supabase]);
+
+  const loadChallenge = useCallback(
+    async (challengeId: string) => {
+      setLoadingEntries(true);
+      setError("");
+
+      const { data: goalsData, error: goalsErr } = await supabase
+        .from("goals")
+        .select("id, user_id, title, challenge_id, is_completed")
+        .eq("challenge_id", challengeId);
+
+      if (goalsErr) {
+        setError(goalsErr.message);
+        setLoadingEntries(false);
+        return;
+      }
+
+      const rows = goalsData || [];
+      const userIds = Array.from(new Set(rows.map((r) => r.user_id)));
+      const profileMap = new Map<
+        string,
+        { display_name: string | null; username: string | null }
+      >();
+
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, display_name, username")
+          .in("id", userIds);
+
+        for (const p of profiles || []) {
+          profileMap.set(p.id, {
+            display_name: p.display_name,
+            username: p.username,
+          });
+        }
+      }
+
+      setEntries(
+        rows.map((r) => ({
+          ...r,
+          display_name:
+            profileMap.get(r.user_id)?.display_name ||
+            profileMap.get(r.user_id)?.username ||
+            "Member",
+          username: profileMap.get(r.user_id)?.username || null,
+        }))
+      );
+      setActiveChallengeId(challengeId);
+      setLoadingEntries(false);
+    },
+    [supabase]
+  );
+
+  useEffect(() => {
+    loadLeaderboard();
+  }, [loadLeaderboard]);
 
   useEffect(() => {
     if (joinId) loadChallenge(joinId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [joinId]);
+  }, [joinId, loadChallenge]);
 
-  async function createChallenge() {
+  async function createGroupChallenge() {
     if (!userId || !title.trim()) return;
     setError("");
     setMessage("");
@@ -102,7 +229,7 @@ function ChallengesContent() {
     const { error: insErr } = await supabase.from("goals").insert({
       user_id: userId,
       title: title.trim(),
-      detail: "Friend challenge",
+      detail: "Group challenge",
       category: "Personal",
       goal_type: "competition",
       is_completed: false,
@@ -116,11 +243,11 @@ function ChallengesContent() {
 
     setTitle("");
     setJoinCode(newChallengeId);
-    setMessage("Challenge created! Share the code or link with friends.");
+    setMessage("Group challenge created! Share the invite link with friends.");
     await loadChallenge(newChallengeId);
   }
 
-  async function joinChallenge() {
+  async function joinGroupChallenge() {
     if (!userId || !joinCode.trim()) return;
     setError("");
     setMessage("");
@@ -133,12 +260,12 @@ function ChallengesContent() {
       .limit(1);
 
     const challengeTitle =
-      existing && existing.length > 0 ? existing[0].title : "Friend Challenge";
+      existing && existing.length > 0 ? existing[0].title : "Group Challenge";
 
     const { error: insErr } = await supabase.from("goals").insert({
       user_id: userId,
       title: challengeTitle,
-      detail: "Friend challenge",
+      detail: "Group challenge",
       category: "Personal",
       goal_type: "competition",
       is_completed: false,
@@ -150,7 +277,7 @@ function ChallengesContent() {
       return;
     }
 
-    setMessage("Joined! Upload proof from your dashboard to finish.");
+    setMessage("Joined group challenge! Upload proof from Dashboard to finish.");
     await loadChallenge(code);
   }
 
@@ -166,33 +293,103 @@ function ChallengesContent() {
       <div className="mx-auto max-w-2xl">
         <PageHeader
           title="Challenges"
-          subtitle="Do a competition goal together with friends."
+          subtitle="Streak leaderboard with friends plus optional group challenges."
         />
 
         {error && (
-          <p className="mb-4 rounded-xl bg-[#fceeee] p-3 text-sm text-[#b94c4c]">
+          <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-3.5 text-sm text-[var(--hf-danger)]">
             {error}
           </p>
         )}
         {message && (
-          <p className="mb-4 rounded-xl bg-[#eaf4eb] p-3 text-sm text-[#43835e]">
+          <p className="mb-4 rounded-2xl border border-hf-border bg-hf-surface p-3.5 text-sm font-medium text-hf-primary">
             {message}
           </p>
         )}
 
+        {/* Friend Streak Leaderboard */}
+        <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-hf-primary" />
+              <h2 className="text-base font-bold text-hf-text">
+                Streak leaderboard
+              </h2>
+            </div>
+            <Link
+              href="/friends"
+              className="text-xs font-semibold text-hf-primary hover:underline"
+            >
+              Manage friends →
+            </Link>
+          </div>
+
+          {loadingBoard ? (
+            <p className="py-4 text-sm text-hf-secondary">
+              Loading leaderboard...
+            </p>
+          ) : !userId ? (
+            <p className="py-4 text-sm text-hf-secondary">
+              Sign in to see your streak and compare with friends.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {leaderboard.map((row, idx) => (
+                <div
+                  key={row.userId}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="w-5 text-xs font-bold text-hf-secondary">
+                      #{idx + 1}
+                    </span>
+                    <Link
+                      href={row.isMe ? "/profile" : `/profile/${row.userId}`}
+                      className="truncate font-semibold text-hf-text hover:underline"
+                    >
+                      {row.name}
+                      {row.isMe ? " (You)" : ""}
+                    </Link>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="text-xs text-hf-secondary">
+                      {row.totalCheckins} check-ins
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-hf-card px-3 py-1 text-xs font-bold text-hf-primary">
+                      <Flame className="h-3.5 w-3.5" />
+                      {row.streak}d
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Optional Group Challenge Creator & Joiner */}
         <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
-          <h2 className="text-base font-bold">Start a new challenge</h2>
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-hf-primary" />
+            <h2 className="text-base font-bold text-hf-text">
+              Start a group challenge
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-hf-secondary">
+            Create an open challenge code anyone with the link can join.
+          </p>
           <div className="mt-3 flex gap-2">
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Read 20 pages today"
-              className="flex-1 rounded-xl border border-hf-border bg-hf-bg px-4 py-2.5 text-sm outline-none focus:border-hf-primary"
+              placeholder="e.g., 7-day study & proof run"
+              className="flex-1 rounded-xl border border-hf-border bg-hf-surface px-4 py-2.5 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
             />
             <button
-              onClick={createChallenge}
-              disabled={!title.trim()}
-              className="rounded-xl bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              type="button"
+              onClick={createGroupChallenge}
+              disabled={!title.trim() || !userId}
+              className="rounded-xl bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
             >
               Create
             </button>
@@ -200,18 +397,21 @@ function ChallengesContent() {
         </section>
 
         <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
-          <h2 className="text-base font-bold">Join a friend&apos;s challenge</h2>
+          <h2 className="text-base font-bold text-hf-text">
+            Join a group challenge
+          </h2>
           <div className="mt-3 flex gap-2">
             <input
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value)}
               placeholder="Paste challenge code..."
-              className="flex-1 rounded-xl border border-hf-border bg-hf-bg px-4 py-2.5 text-sm outline-none focus:border-hf-primary"
+              className="flex-1 rounded-xl border border-hf-border bg-hf-surface px-4 py-2.5 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
             />
             <button
-              onClick={joinChallenge}
-              disabled={!joinCode.trim()}
-              className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-hf-primary disabled:opacity-50"
+              type="button"
+              onClick={joinGroupChallenge}
+              disabled={!joinCode.trim() || !userId}
+              className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-hf-deep hover:bg-hf-surface-hover disabled:opacity-50"
             >
               Join
             </button>
@@ -221,10 +421,13 @@ function ChallengesContent() {
         {activeChallengeId && (
           <section className="rounded-3xl border border-hf-border bg-hf-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold">Challenge leaderboard</h2>
+              <h2 className="text-base font-bold text-hf-text">
+                Group board ({entries.length})
+              </h2>
               <button
+                type="button"
                 onClick={copyInviteLink}
-                className="rounded-full bg-hf-surface px-3.5 py-1.5 text-xs font-semibold text-[#557059]"
+                className="rounded-full bg-hf-surface px-3.5 py-1.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
               >
                 Copy invite link
               </button>
@@ -233,7 +436,7 @@ function ChallengesContent() {
               Code: {activeChallengeId}
             </p>
 
-            {loading ? (
+            {loadingEntries ? (
               <p className="mt-4 text-sm text-hf-secondary">Loading...</p>
             ) : entries.length === 0 ? (
               <p className="mt-4 text-sm text-hf-secondary">
@@ -244,11 +447,11 @@ function ChallengesContent() {
                 {entries.map((entry) => (
                   <div
                     key={entry.id}
-                    className="flex items-center justify-between rounded-2xl bg-[#f5f4ec] px-4 py-3 text-sm"
+                    className="flex items-center justify-between rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm"
                   >
                     <Link
                       href={`/profile/${entry.user_id}`}
-                      className="font-semibold hover:underline"
+                      className="font-semibold text-hf-text hover:underline"
                     >
                       {entry.display_name}
                       {entry.username ? ` (@${entry.username})` : ""}
@@ -256,11 +459,11 @@ function ChallengesContent() {
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         entry.is_completed
-                          ? "bg-hf-surface text-[#43835e]"
-                          : "bg-hf-surface text-[#92794e]"
+                          ? "bg-hf-primary text-white"
+                          : "bg-hf-card text-hf-secondary"
                       }`}
                     >
-                      {entry.is_completed ? "✓ Proof uploaded" : "In progress"}
+                      {entry.is_completed ? "Proof uploaded" : "In progress"}
                     </span>
                   </div>
                 ))}
