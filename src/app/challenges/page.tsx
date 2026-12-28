@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase";
+import PageHeader from "@/components/PageHeader";
 
 type ChallengeGoal = {
   id: string;
@@ -163,22 +164,10 @@ function ChallengesContent() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <header className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Challenges <span className="text-hf-primary">✳</span>
-            </h1>
-            <p className="mt-1 text-sm text-hf-secondary">
-              Do a competition goal together with friends.
-            </p>
-          </div>
-          <Link
-            href="/"
-            className="text-sm font-semibold text-[#777c70] hover:text-hf-text"
-          >
-            ← Dashboard
-          </Link>
-        </header>
+        <PageHeader
+          title="Challenges"
+          subtitle="Do a competition goal together with friends."
+        />
 
         {error && (
           <p className="mb-4 rounded-xl bg-[#fceeee] p-3 text-sm text-[#b94c4c]">

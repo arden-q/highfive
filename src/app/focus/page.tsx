@@ -11,13 +11,14 @@ function FocusTimerContent() {
   const goalId = searchParams.get("goalId");
   const goalTitle = searchParams.get("title");
   const rawMinutes = Number.parseInt(searchParams.get("minutes") || "25", 10);
-  const focusDurationMinutes =
+  const initialMinutes =
     !Number.isNaN(rawMinutes) && rawMinutes > 0 && rawMinutes <= 300
       ? rawMinutes
       : 25;
 
   const [mode, setMode] = useState<Mode>("focus");
-  const [secondsLeft, setSecondsLeft] = useState(focusDurationMinutes * 60);
+  const [customMinutes, setCustomMinutes] = useState(initialMinutes);
+  const [secondsLeft, setSecondsLeft] = useState(initialMinutes * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [sessions, setSessions] = useState(0);
   const [proofSaved, setProofSaved] = useState(false);
@@ -25,15 +26,16 @@ function FocusTimerContent() {
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const duration = mode === "focus" ? focusDurationMinutes * 60 : 5 * 60;
+  const duration = mode === "focus" ? customMinutes * 60 : 5 * 60;
 
   useEffect(() => {
     setMode("focus");
-    setSecondsLeft(focusDurationMinutes * 60);
+    setCustomMinutes(initialMinutes);
+    setSecondsLeft(initialMinutes * 60);
     setIsRunning(false);
     setProofSaved(false);
     setTabWarning(false);
-  }, [focusDurationMinutes, goalId]);
+  }, [initialMinutes, goalId]);
 
   useEffect(() => {
     const saved = localStorage.getItem("highfive_focus_sessions");
@@ -84,7 +86,7 @@ function FocusTimerContent() {
                 const raw = localStorage.getItem("highfive_focus_proofs");
                 const existing = raw ? JSON.parse(raw) : {};
                 existing[goalId] = {
-                  minutes: focusDurationMinutes,
+                  minutes: customMinutes,
                   completedAt: new Date().toISOString(),
                 };
                 localStorage.setItem(
@@ -111,7 +113,7 @@ function FocusTimerContent() {
         intervalRef.current = null;
       }
     };
-  }, [isRunning, mode, goalId, focusDurationMinutes]);
+  }, [isRunning, mode, goalId, customMinutes]);
 
   function resetTimer() {
     setIsRunning(false);
@@ -123,7 +125,16 @@ function FocusTimerContent() {
     setIsRunning(false);
     setTabWarning(false);
     setMode(newMode);
-    setSecondsLeft(newMode === "focus" ? focusDurationMinutes * 60 : 5 * 60);
+    setSecondsLeft(newMode === "focus" ? customMinutes * 60 : 5 * 60);
+  }
+
+  function applyCustomMinutes(minutes: number) {
+    const safe = Math.max(1, Math.min(300, minutes || 1));
+    setIsRunning(false);
+    setTabWarning(false);
+    setMode("focus");
+    setCustomMinutes(safe);
+    setSecondsLeft(safe * 60);
   }
 
   function formatTime(totalSeconds: number) {
@@ -150,12 +161,43 @@ function FocusTimerContent() {
 
           <p className="mt-2 text-sm text-hf-secondary">
             {goalTitle
-              ? `Finish this ${focusDurationMinutes}-minute session to record focus proof.`
-              : "Give yourself uninterrupted time to concentrate and make progress."}
+              ? `Finish this ${customMinutes}-minute session to record focus proof.`
+              : "Pick any duration and give yourself uninterrupted time to concentrate."}
           </p>
         </section>
 
         <section className="mt-8 rounded-3xl border border-hf-border bg-hf-card p-7 text-center sm:p-10">
+          {/* Custom duration selector */}
+          <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+            {[10, 15, 25, 45, 60].map((min) => (
+              <button
+                key={min}
+                type="button"
+                onClick={() => applyCustomMinutes(min)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  mode === "focus" && customMinutes === min
+                    ? "bg-hf-primary text-white"
+                    : "bg-hf-surface text-hf-secondary hover:text-hf-text"
+                }`}
+              >
+                {min}m
+              </button>
+            ))}
+
+            <div className="inline-flex items-center gap-1 rounded-full border border-hf-border bg-hf-surface px-2.5 py-1">
+              <input
+                type="number"
+                min={1}
+                max={300}
+                value={customMinutes}
+                onChange={(e) => applyCustomMinutes(Number(e.target.value))}
+                aria-label="Custom focus minutes"
+                className="w-11 bg-transparent text-center text-xs font-semibold text-hf-text outline-none"
+              />
+              <span className="text-xs text-hf-secondary">min</span>
+            </div>
+          </div>
+
           <div className="mb-8 flex justify-center gap-2">
             <button
               type="button"
@@ -289,7 +331,7 @@ function FocusTimerContent() {
               Focus duration
             </p>
             <p className="mt-2 text-2xl font-bold tabular-nums text-hf-text">
-              {focusDurationMinutes} min
+              {customMinutes} min
             </p>
           </div>
 

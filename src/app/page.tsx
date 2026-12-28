@@ -906,22 +906,32 @@ export default function Home() {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
-                              {goal.category || "Personal"}
-                            </span>
-                            {goal.weekly_commitment && (
-                              <span className="rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-medium text-hf-secondary">
-                                {weeklyCount}/{goal.weekly_commitment} this week
-                              </span>
-                            )}
-                            {deadlineBadge && (
-                              <span
-                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${deadlineBadge.className}`}
-                              >
-                                {deadlineBadge.label}
-                              </span>
-                            )}
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <a
+                              href="/challenges"
+                              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+                            >
+                              Challenges
+                            </a>
+                            <a
+                              href="/activity"
+                              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+                            >
+                              Activity
+                            </a>
+                            <a
+                              href="/profile"
+                              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+                            >
+                              Profile
+                            </a>
+                            <a
+                              href="/settings"
+                              aria-label="Settings"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
+                            >
+                              <Settings className="h-4 w-4" />
+                            </a>
                           </div>
 
                           <h3 className="mt-2 text-base font-bold text-hf-text">
