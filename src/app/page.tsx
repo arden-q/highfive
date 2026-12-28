@@ -4,13 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { compressImageFile } from "@/lib/compressImage";
 import PersonalGoalModal from "@/components/PersonalGoalModal";
+import GoalWizard, { WizardGoalPayload } from "@/components/GoalWizard";
 import {
   Checkin,
   Goal,
   GoalMilestone,
   GoalNote,
-  MEASUREMENT_OPTIONS,
-  MeasurementType,
   MilestoneStatus,
   Proof,
   getMeasurementUnit,
@@ -93,23 +92,7 @@ export default function Home() {
   const [userId, setUserId] = useState<string | null>(null);
   const [today, setToday] = useState<string | null>(null);
 
-  // Create form state
-  const [title, setTitle] = useState("");
-  const [detail, setDetail] = useState("");
-  const [whyItMatters, setWhyItMatters] = useState("");
-  const [category, setCategory] = useState("Personal");
-  const [targetDate, setTargetDate] = useState("");
-  const [goalType, setGoalType] = useState<"personal" | "competition">(
-    "personal"
-  );
-  const [measurementType, setMeasurementType] =
-    useState<MeasurementType>("learning");
-  const [weeklyCommitment, setWeeklyCommitment] = useState("");
-  const [draftMilestones, setDraftMilestones] = useState<string[]>([]);
-  const [draftMilestoneInput, setDraftMilestoneInput] = useState("");
   const [showForm, setShowForm] = useState(false);
-
-  // Expanded personal goal modal
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -281,60 +264,53 @@ export default function Home() {
     ).length;
   }
 
-  function addDraftMilestone() {
-    const trimmed = draftMilestoneInput.trim();
-    if (!trimmed) return;
-    setDraftMilestones((prev) => [...prev, trimmed]);
-    setDraftMilestoneInput("");
-  }
-
-  async function addGoal() {
-    if (!title.trim() || !userId) return;
-
+  async function handleWizardSubmit(payload: WizardGoalPayload) {
+    if (!userId) return;
     setSaving(true);
     setError("");
 
-    const parsedCommitment =
-      goalType === "personal" && weeklyCommitment
-        ? Math.min(7, Math.max(1, Number.parseInt(weeklyCommitment, 10)))
-        : null;
+    const detailParts: string[] = [];
+    if (payload.minutesPerSession) {
+      detailParts.push(`${payload.minutesPerSession} min/session`);
+    }
+    if (payload.preferredDays.length > 0) {
+      detailParts.push(payload.preferredDays.join(", "));
+    }
 
-    const { data, error } = await supabase
+    const { data, error: goalErr } = await supabase
       .from("goals")
       .insert({
         user_id: userId,
-        title: title.trim(),
-        detail: detail.trim(),
-        category,
-        target_date: targetDate || null,
-        goal_type: goalType,
+        title: payload.title,
+        detail: detailParts.join(" · "),
+        category: payload.category,
+        target_date: payload.targetDate,
+        goal_type: payload.goalType,
         is_completed: false,
-        why_it_matters:
-          goalType === "personal" ? whyItMatters.trim() || null : null,
+        why_it_matters: payload.whyItMatters || null,
         measurement_type:
-          goalType === "personal" ? measurementType : "milestones",
-        weekly_commitment:
-          parsedCommitment && !Number.isNaN(parsedCommitment)
-            ? parsedCommitment
-            : null,
+          payload.goalType === "personal"
+            ? payload.measurementType
+            : "milestones",
+        weekly_commitment: payload.weeklyCommitment,
       })
       .select()
       .single();
 
-    if (error || !data) {
-      setError(error?.message || "Could not create goal.");
+    if (goalErr || !data) {
+      setError(goalErr?.message || "Could not create goal.");
       setSaving(false);
       return;
     }
 
     const newGoal = data as Goal;
-    setGoals((previous) => [newGoal, ...previous]);
+    setGoals((prev) => [newGoal, ...prev]);
 
-    if (goalType === "personal" && draftMilestones.length > 0) {
-      const { data: insertedMilestones, error: msError } = await supabase
+    if (payload.goalType === "personal" && payload.milestones.length > 0) {
+      const { data: msData, error: msErr } = await supabase
         .from("goal_milestones")
         .insert(
-          draftMilestones.map((msTitle, idx) => ({
+          payload.milestones.map((msTitle, idx) => ({
             goal_id: newGoal.id,
             user_id: userId,
             title: msTitle,
@@ -344,26 +320,12 @@ export default function Home() {
         )
         .select("*");
 
-      if (msError) {
-        setError(msError.message);
-      } else if (insertedMilestones) {
-        setMilestones((prev) => [
-          ...prev,
-          ...(insertedMilestones as GoalMilestone[]),
-        ]);
+      if (msErr) setError(msErr.message);
+      else if (msData) {
+        setMilestones((prev) => [...prev, ...(msData as GoalMilestone[])]);
       }
     }
 
-    setTitle("");
-    setDetail("");
-    setWhyItMatters("");
-    setCategory("Personal");
-    setTargetDate("");
-    setGoalType("personal");
-    setMeasurementType("learning");
-    setWeeklyCommitment("");
-    setDraftMilestones([]);
-    setDraftMilestoneInput("");
     setShowForm(false);
     setSaving(false);
   }
@@ -834,217 +796,12 @@ export default function Home() {
               </p>
             </div>
             <button
-              onClick={() => setShowForm(!showForm)}
+              onClick={() => setShowForm(true)}
               className="rounded-full bg-[#91ad96] px-4 py-2 text-sm font-semibold text-white hover:bg-[#7e9c83]"
             >
-              {showForm ? "Cancel" : "+ Add goal"}
+              + Add goal
             </button>
           </div>
-
-          {showForm && (
-            <div className="mb-5 rounded-3xl border border-[#eeeae3] bg-white p-5 shadow-sm">
-              <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#f5f4ec] p-1">
-                <button
-                  type="button"
-                  onClick={() => setGoalType("personal")}
-                  className={`rounded-xl py-2 text-xs font-bold transition ${
-                    goalType === "personal"
-                      ? "bg-white text-[#34433a] shadow-sm"
-                      : "text-[#89938b]"
-                  }`}
-                >
-                  Personal goal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGoalType("competition")}
-                  className={`rounded-xl py-2 text-xs font-bold transition ${
-                    goalType === "competition"
-                      ? "bg-white text-[#92794e] shadow-sm"
-                      : "text-[#89938b]"
-                  }`}
-                >
-                  Competition (proof)
-                </button>
-              </div>
-
-              <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-                Specific outcome
-              </label>
-              <input
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder={
-                  goalType === "personal"
-                    ? "e.g., Learn 5 guitar songs, Read 3 books"
-                    : "e.g., Run 2 miles today"
-                }
-                className="mb-3 w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
-              />
-
-              {goalType === "personal" ? (
-                <>
-                  <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-                    Why it matters
-                  </label>
-                  <textarea
-                    value={whyItMatters}
-                    onChange={(event) => setWhyItMatters(event.target.value)}
-                    placeholder="Why is this goal meaningful to you?"
-                    rows={2}
-                    className="mb-3 w-full resize-none rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
-                  />
-
-                  <div className="mb-3 grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-                        Progress measurement
-                      </label>
-                      <select
-                        value={measurementType}
-                        onChange={(event) =>
-                          setMeasurementType(
-                            event.target.value as MeasurementType
-                          )
-                        }
-                        className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-3 py-2.5 text-sm outline-none focus:border-[#91ad96]"
-                      >
-                        {MEASUREMENT_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label} ({opt.unit})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-                        Weekly commitment (optional)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={7}
-                        value={weeklyCommitment}
-                        onChange={(event) =>
-                          setWeeklyCommitment(event.target.value)
-                        }
-                        placeholder="Sessions per week (1–7)"
-                        className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-3 py-2.5 text-sm outline-none focus:border-[#91ad96]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Inline Milestones Builder */}
-                  <div className="mb-3 rounded-2xl bg-[#f8f6ef] p-4">
-                    <label className="mb-2 block text-xs font-semibold text-[#65695f]">
-                      Milestones to complete
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        value={draftMilestoneInput}
-                        onChange={(e) => setDraftMilestoneInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addDraftMilestone();
-                          }
-                        }}
-                        placeholder={
-                          MEASUREMENT_OPTIONS.find(
-                            (m) => m.value === measurementType
-                          )?.placeholder || "Add a milestone..."
-                        }
-                        className="flex-1 rounded-xl border border-[#e5e2d9] bg-white px-3 py-2 text-sm outline-none focus:border-[#91ad96]"
-                      />
-                      <button
-                        type="button"
-                        onClick={addDraftMilestone}
-                        className="rounded-xl bg-[#e8eee7] px-3.5 py-2 text-xs font-semibold text-[#557059]"
-                      >
-                        + Add
-                      </button>
-                    </div>
-                    {draftMilestones.length > 0 && (
-                      <ul className="mt-3 space-y-1.5">
-                        {draftMilestones.map((ms, index) => (
-                          <li
-                            key={`${ms}-${index}`}
-                            className="flex items-center justify-between rounded-xl bg-white px-3 py-1.5 text-xs text-[#34433a]"
-                          >
-                            <span>
-                              {index + 1}. {ms}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraftMilestones((prev) =>
-                                  prev.filter((_, i) => i !== index)
-                                )
-                              }
-                              className="text-[#b0a8a0] hover:text-red-500"
-                            >
-                              ×
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <textarea
-                  value={detail}
-                  onChange={(event) => setDetail(event.target.value)}
-                  placeholder="Add a little detail (optional)"
-                  rows={2}
-                  className="mb-3 w-full resize-none rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
-                />
-              )}
-
-              <div className="mb-4 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-                    Category
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(event) => setCategory(event.target.value)}
-                    className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-3 py-2.5 text-sm outline-none focus:border-[#91ad96]"
-                  >
-                    <option>Personal</option>
-                    <option>School</option>
-                    <option>Health</option>
-                    <option>Fitness</option>
-                    <option>Career</option>
-                    <option>Hobbies</option>
-                    <option>Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#65695f]">
-                    Target date (optional)
-                  </label>
-                  <input
-                    type="date"
-                    value={targetDate}
-                    min={today || undefined}
-                    onChange={(event) => setTargetDate(event.target.value)}
-                    className="w-full rounded-xl border border-[#e9e7e1] bg-[#faf9f6] px-3 py-2.5 text-sm outline-none focus:border-[#91ad96]"
-                  />
-                </div>
-              </div>
-
-              <button
-                onClick={addGoal}
-                disabled={saving || !title.trim()}
-                className="rounded-full bg-[#91ad96] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {saving ? "Saving..." : "Create goal"}
-              </button>
-            </div>
-          )}
 
           {error && (
             <div className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
@@ -1117,6 +874,12 @@ export default function Home() {
                           <h3 className="mt-2 text-base font-bold text-[#34433a]">
                             {goal.title}
                           </h3>
+
+                          {goal.detail && (
+                            <p className="mt-0.5 text-xs text-[#89938b]">
+                              {goal.detail}
+                            </p>
+                          )}
 
                           {/* Milestone Journey Progress */}
                           {goalMilestones.length > 0 ? (
@@ -1348,6 +1111,16 @@ export default function Home() {
           </a>
         </footer>
       </div>
+
+      {/* 5-Step Goal Creation Wizard */}
+      {showForm && (
+        <GoalWizard
+          today={today}
+          saving={saving}
+          onCancel={() => setShowForm(false)}
+          onSubmit={handleWizardSubmit}
+        />
+      )}
 
       {/* Expanded Personal Goal View */}
       {selectedGoal && (

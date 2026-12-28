@@ -1,0 +1,529 @@
+"use client";
+
+import { useState } from "react";
+import {
+  MEASUREMENT_OPTIONS,
+  MeasurementType,
+} from "@/types/goals";
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const CATEGORIES = [
+  "Personal",
+  "School",
+  "Health",
+  "Fitness",
+  "Career",
+  "Hobbies",
+  "Other",
+];
+
+export type WizardGoalPayload = {
+  title: string;
+  goalType: "personal" | "competition";
+  category: string;
+  whyItMatters: string;
+  measurementType: MeasurementType;
+  milestones: string[];
+  weeklyCommitment: number | null;
+  minutesPerSession: number | null;
+  preferredDays: string[];
+  targetDate: string | null;
+};
+
+type Props = {
+  today: string | null;
+  saving: boolean;
+  onCancel: () => void;
+  onSubmit: (payload: WizardGoalPayload) => Promise<void>;
+};
+
+const STEP_LABELS = [
+  "Choose your goal",
+  "Your reason",
+  "Define success",
+  "Set your commitment",
+  "Review",
+];
+
+export default function GoalWizard({
+  today,
+  saving,
+  onCancel,
+  onSubmit,
+}: Props) {
+  const [step, setStep] = useState(0); // 0 to 4
+
+  // All answers stay saved in state while moving Back / Continue
+  const [title, setTitle] = useState("");
+  const [goalType, setGoalType] = useState<"personal" | "competition">(
+    "personal"
+  );
+  const [category, setCategory] = useState("Personal");
+  const [whyItMatters, setWhyItMatters] = useState("");
+  const [measurementType, setMeasurementType] =
+    useState<MeasurementType>("learning");
+  const [milestones, setMilestones] = useState<string[]>([]);
+  const [milestoneInput, setMilestoneInput] = useState("");
+  const [weeklyCommitment, setWeeklyCommitment] = useState<string>("3");
+  const [minutesPerSession, setMinutesPerSession] = useState<string>("25");
+  const [preferredDays, setPreferredDays] = useState<string[]>([]);
+  const [targetDate, setTargetDate] = useState("");
+
+  function addMilestone() {
+    const trimmed = milestoneInput.trim();
+    if (!trimmed) return;
+    setMilestones((prev) => [...prev, trimmed]);
+    setMilestoneInput("");
+  }
+
+  function toggleDay(day: string) {
+    setPreferredDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  }
+
+  function next() {
+    if (step < 4) setStep(step + 1);
+  }
+
+  function back() {
+    if (step > 0) setStep(step - 1);
+  }
+
+  async function handleFinish() {
+    const parsedSessions = weeklyCommitment
+      ? Math.min(7, Math.max(1, Number.parseInt(weeklyCommitment, 10)))
+      : null;
+    const parsedMinutes = minutesPerSession
+      ? Math.min(300, Math.max(1, Number.parseInt(minutesPerSession, 10)))
+      : null;
+
+    await onSubmit({
+      title: title.trim(),
+      goalType,
+      category,
+      whyItMatters: whyItMatters.trim(),
+      measurementType,
+      milestones,
+      weeklyCommitment:
+        parsedSessions && !Number.isNaN(parsedSessions) ? parsedSessions : null,
+      minutesPerSession:
+        parsedMinutes && !Number.isNaN(parsedMinutes) ? parsedMinutes : null,
+      preferredDays,
+      targetDate: targetDate || null,
+    });
+  }
+
+  const canContinue = step === 0 ? title.trim().length > 0 : true;
+  const progressPercent = ((step + 1) / STEP_LABELS.length) * 100;
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#faf9f6] text-[#34433a] sm:items-center sm:justify-center sm:bg-[#2a2d27]/45 sm:p-4 sm:backdrop-blur-[2px]">
+      <div className="flex h-full w-full flex-col bg-[#faf9f6] sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-3xl sm:bg-[#fffefa] sm:shadow-xl">
+        {/* Top bar + Progress indicator */}
+        <div className="px-5 pt-5 pb-3 sm:px-7 sm:pt-6">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#91ad96]">
+              Step {step + 1} of {STEP_LABELS.length}
+            </span>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-full bg-[#f0eee6] px-3 py-1 text-xs font-semibold text-[#65695f]"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#e8e5dc]">
+            <div
+              className="h-full rounded-full bg-[#91ad96] transition-all duration-300 ease-out"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Step Content (one main question per screen) */}
+        <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7">
+          {step === 0 && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">
+                  What do you want to achieve?
+                </h2>
+                <p className="mt-1 text-sm text-[#89938b]">
+                  Make it specific so you can actually finish it.
+                </p>
+              </div>
+
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Learn 5 guitar songs, Read 3 books"
+                autoFocus
+                className="w-full rounded-2xl border border-[#e5e2d9] bg-white px-4 py-4 text-base outline-none focus:border-[#91ad96]"
+              />
+
+              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#f0eee6] p-1">
+                <button
+                  type="button"
+                  onClick={() => setGoalType("personal")}
+                  className={`rounded-xl py-2.5 text-xs font-bold transition ${
+                    goalType === "personal"
+                      ? "bg-white text-[#34433a] shadow-sm"
+                      : "text-[#89938b]"
+                  }`}
+                >
+                  Personal goal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGoalType("competition")}
+                  className={`rounded-xl py-2.5 text-xs font-bold transition ${
+                    goalType === "competition"
+                      ? "bg-white text-[#92794e] shadow-sm"
+                      : "text-[#89938b]"
+                  }`}
+                >
+                  Competition (proof)
+                </button>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold text-[#65695f]">
+                  Category
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                        category === cat
+                          ? "bg-[#eee9f7] text-[#7468B9]"
+                          : "bg-[#f3f1ed] text-[#65695f]"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">
+                  Why does this goal matter?
+                </h2>
+                <p className="mt-1 text-sm text-[#89938b]">
+                  Optional — a reminder for days when motivation is low.
+                </p>
+              </div>
+
+              <textarea
+                value={whyItMatters}
+                onChange={(e) => setWhyItMatters(e.target.value)}
+                placeholder="Write your personal reason..."
+                rows={4}
+                autoFocus
+                className="w-full resize-none rounded-2xl border border-[#e5e2d9] bg-white px-4 py-4 text-base outline-none focus:border-[#91ad96]"
+              />
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">
+                  What does completing it look like?
+                </h2>
+                <p className="mt-1 text-sm text-[#89938b]">
+                  Break it into milestones you can check off.
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#65695f]">
+                  How will you measure it?
+                </label>
+                <select
+                  value={measurementType}
+                  onChange={(e) =>
+                    setMeasurementType(e.target.value as MeasurementType)
+                  }
+                  className="w-full rounded-2xl border border-[#e5e2d9] bg-white px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                >
+                  {MEASUREMENT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label} ({opt.unit})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#65695f]">
+                  Add milestones
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    value={milestoneInput}
+                    onChange={(e) => setMilestoneInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addMilestone();
+                      }
+                    }}
+                    placeholder={
+                      MEASUREMENT_OPTIONS.find(
+                        (m) => m.value === measurementType
+                      )?.placeholder || "e.g., Chapter 1"
+                    }
+                    className="flex-1 rounded-2xl border border-[#e5e2d9] bg-white px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                  />
+                  <button
+                    type="button"
+                    onClick={addMilestone}
+                    disabled={!milestoneInput.trim()}
+                    className="rounded-2xl bg-[#e8eee7] px-4 py-3 text-sm font-semibold text-[#557059] disabled:opacity-50"
+                  >
+                    + Add
+                  </button>
+                </div>
+
+                {milestones.length > 0 && (
+                  <ul className="mt-3 space-y-2">
+                    {milestones.map((ms, idx) => (
+                      <li
+                        key={`${ms}-${idx}`}
+                        className="flex items-center justify-between rounded-2xl border border-[#eeeae3] bg-white px-4 py-3 text-sm"
+                      >
+                        <span>
+                          <span className="mr-2 font-bold text-[#91ad96]">
+                            {idx + 1}.
+                          </span>
+                          {ms}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMilestones((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="text-lg text-[#b0a8a0] hover:text-red-500"
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">
+                  Set your commitment
+                </h2>
+                <p className="mt-1 text-sm text-[#89938b]">
+                  Optional — decide how often you&apos;ll show up.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#65695f]">
+                    Sessions / week
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={7}
+                    value={weeklyCommitment}
+                    onChange={(e) => setWeeklyCommitment(e.target.value)}
+                    placeholder="e.g. 4"
+                    className="w-full rounded-2xl border border-[#e5e2d9] bg-white px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#65695f]">
+                    Minutes / session
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={300}
+                    value={minutesPerSession}
+                    onChange={(e) => setMinutesPerSession(e.target.value)}
+                    placeholder="e.g. 25"
+                    className="w-full rounded-2xl border border-[#e5e2d9] bg-white px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold text-[#65695f]">
+                  Preferred days
+                </p>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {DAYS.map((day) => {
+                    const active = preferredDays.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => toggleDay(day)}
+                        className={`rounded-xl py-2.5 text-xs font-bold transition ${
+                          active
+                            ? "bg-[#91ad96] text-white"
+                            : "bg-[#f0eee6] text-[#65695f]"
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#65695f]">
+                  Target date (optional)
+                </label>
+                <input
+                  type="date"
+                  value={targetDate}
+                  min={today || undefined}
+                  onChange={(e) => setTargetDate(e.target.value)}
+                  className="w-full rounded-2xl border border-[#e5e2d9] bg-white px-4 py-3 text-sm outline-none focus:border-[#91ad96]"
+                />
+              </div>
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">
+                  Ready to start?
+                </h2>
+                <p className="mt-1 text-sm text-[#89938b]">
+                  Review everything before creating your goal.
+                </p>
+              </div>
+
+              <div className="space-y-3 rounded-3xl border border-[#eeeae3] bg-white p-5 text-sm">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#91ad96]">
+                    {goalType === "competition"
+                      ? "Competition goal"
+                      : "Personal goal"}{" "}
+                    · {category}
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-[#34433a]">
+                    {title}
+                  </p>
+                </div>
+
+                {whyItMatters && (
+                  <div className="border-t border-[#f3f1ec] pt-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#89938b]">
+                      Why it matters
+                    </p>
+                    <p className="mt-1 text-[#555a50]">{whyItMatters}</p>
+                  </div>
+                )}
+
+                {milestones.length > 0 && (
+                  <div className="border-t border-[#f3f1ec] pt-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#89938b]">
+                      Milestones ({milestones.length})
+                    </p>
+                    <ul className="mt-1 space-y-1 text-[#555a50]">
+                      {milestones.map((m, i) => (
+                        <li key={`${m}-${i}`}>
+                          {i + 1}. {m}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="border-t border-[#f3f1ec] pt-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#89938b]">
+                    Commitment
+                  </p>
+                  <p className="mt-1 text-[#555a50]">
+                    {weeklyCommitment || "—"} sessions/week ·{" "}
+                    {minutesPerSession || "—"} min/session
+                    {preferredDays.length > 0
+                      ? ` · ${preferredDays.join(", ")}`
+                      : ""}
+                    {targetDate ? ` · Due ${targetDate}` : ""}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Sticky Buttons (Back / Skip / Continue / Create) */}
+        <div className="flex items-center justify-between gap-3 border-t border-[#eeeae3] bg-[#fffefa] px-5 py-4 sm:rounded-b-3xl sm:px-7">
+          {step > 0 ? (
+            <button
+              type="button"
+              onClick={back}
+              className="rounded-full bg-[#f0eee6] px-5 py-3 text-sm font-semibold text-[#65695f]"
+            >
+              Back
+            </button>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex items-center gap-2">
+            {(step === 1 || step === 2 || step === 3) && (
+              <button
+                type="button"
+                onClick={next}
+                className="rounded-full px-4 py-3 text-sm font-semibold text-[#89938b] hover:text-[#34433a]"
+              >
+                Skip
+              </button>
+            )}
+
+            {step < 4 ? (
+              <button
+                type="button"
+                onClick={next}
+                disabled={!canContinue}
+                className="rounded-full bg-[#91ad96] px-6 py-3 text-sm font-semibold text-white hover:bg-[#7e9c83] disabled:opacity-50"
+              >
+                Continue
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleFinish}
+                disabled={saving || !title.trim()}
+                className="rounded-full bg-[#91ad96] px-6 py-3 text-sm font-semibold text-white hover:bg-[#7e9c83] disabled:opacity-50"
+              >
+                {saving ? "Creating..." : "Create goal"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
