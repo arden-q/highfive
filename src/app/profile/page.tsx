@@ -23,6 +23,15 @@ type Reaction = {
   user_id: string;
 };
 
+type ProofItem = {
+  id: string;
+  goal_id: string;
+  goal_title: string;
+  storage_path: string;
+  media_type: "image" | "video";
+  signedUrl: string;
+};
+
 export default function ProfilePage() {
   const supabase = useMemo(() => createClient(), []);
 
@@ -31,7 +40,7 @@ export default function ProfilePage() {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState("Posts");
+  const [tab, setTab] = useState<"Posts" | "Wins" | "About">("Posts");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +50,7 @@ export default function ProfilePage() {
   const [followingCount, setFollowingCount] = useState(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [proofs, setProofs] = useState<ProofItem[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -64,30 +74,46 @@ export default function ProfilePage() {
 
       setLoggedIn(true);
 
-      const [profileResult, followersResult, followingResult, postsResult] =
-        await Promise.all([
-          supabase
-            .from("profiles")
-            .select("id, username, display_name, bio, avatar_url")
-            .eq("id", user.id)
-            .maybeSingle(),
+      const [
+        profileResult,
+        followersResult,
+        followingResult,
+        postsResult,
+        proofsResult,
+        goalsResult,
+      ] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, username, display_name, bio, avatar_url")
+          .eq("id", user.id)
+          .maybeSingle(),
 
-          supabase
-            .from("follows")
-            .select("id", { count: "exact", head: true })
-            .eq("following_id", user.id),
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("following_id", user.id),
 
-          supabase
-            .from("follows")
-            .select("id", { count: "exact", head: true })
-            .eq("follower_id", user.id),
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("follower_id", user.id),
 
-          supabase
-            .from("feed_posts")
-            .select("id, user_id, content, created_at")
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false }),
-        ]);
+        supabase
+          .from("feed_posts")
+          .select("id, user_id, content, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+
+        supabase
+          .from("goal_proofs")
+          .select("id, goal_id, storage_path, media_type")
+          .eq("user_id", user.id),
+
+        supabase
+          .from("goals")
+          .select("id, title")
+          .eq("user_id", user.id),
+      ]);
 
       if (!active) return;
 
@@ -127,6 +153,32 @@ export default function ProfilePage() {
         } else {
           setReactions([]);
         }
+      }
+
+      if (!proofsResult.error && proofsResult.data) {
+        const goalTitleMap: Record<string, string> = {};
+        for (const g of goalsResult.data || []) {
+          goalTitleMap[g.id] = g.title;
+        }
+
+        const loadedProofs = await Promise.all(
+          proofsResult.data.map(async (p) => {
+            const { data } = await supabase.storage
+              .from("goal-proofs")
+              .createSignedUrl(p.storage_path, 3600);
+
+            return {
+              id: p.id,
+              goal_id: p.goal_id,
+              goal_title: goalTitleMap[p.goal_id] || "Completed goal",
+              storage_path: p.storage_path,
+              media_type: p.media_type as "image" | "video",
+              signedUrl: data?.signedUrl || "",
+            };
+          })
+        );
+
+        if (active) setProofs(loadedProofs);
       }
 
       if (profileResult.error) {
@@ -327,14 +379,24 @@ export default function ProfilePage() {
             highfive <span>✋</span>
           </a>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              flexWrap: "wrap",
+            }}
+          >
             <a href="/" style={homeLinkStyle}>
               ← Dashboard
             </a>
             <button onClick={handleLogout} style={logoutButtonStyle}>
               Log out
             </button>
-            <button onClick={handleDeleteAccount} style={deleteAccountButtonStyle}>
+            <button
+              onClick={handleDeleteAccount}
+              style={deleteAccountButtonStyle}
+            >
               Delete account
             </button>
           </div>
@@ -381,8 +443,8 @@ export default function ProfilePage() {
         {/* PROFILE STATISTICS */}
         <section style={statsStyle}>
           <div style={statBoxStyle}>
-            <strong style={statNumberStyle}>{posts.length}</strong>
-            <span style={statLabelStyle}>Posts</span>
+            <strong style={statNumberStyle}>{proofs.length}</strong>
+            <span style={statLabelStyle}>Wins</span>
           </div>
 
           <div style={statDividerStyle} />
@@ -402,7 +464,7 @@ export default function ProfilePage() {
 
         {/* PROFILE TABS */}
         <div style={tabsStyle}>
-          {["Posts", "About"].map((item) => (
+          {(["Posts", "Wins", "About"] as const).map((item) => (
             <button
               key={item}
               onClick={() => setTab(item)}
@@ -415,12 +477,12 @@ export default function ProfilePage() {
                     : "3px solid transparent",
               }}
             >
-              {item}
+              {item === "Wins" ? `Wins (${proofs.length})` : item}
             </button>
           ))}
         </div>
 
-        {/* POSTS */}
+        {/* TAB CONTENT */}
         {tab === "Posts" ? (
           posts.length === 0 ? (
             <div style={emptyStyle}>
@@ -432,7 +494,7 @@ export default function ProfilePage() {
                 Your shared goals, achievements, and posts will show up here.
               </p>
               <a href="/feed" style={buttonStyle}>
-                Share your first update
+                Go to feed
               </a>
             </div>
           ) : (
@@ -462,6 +524,80 @@ export default function ProfilePage() {
                       <span style={highfiveBadgeStyle}>
                         ✳ {count} {count === 1 ? "Highfive" : "Highfives"}
                       </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )
+        ) : tab === "Wins" ? (
+          proofs.length === 0 ? (
+            <div style={emptyStyle}>
+              <div style={emptyIconStyle}>🏆</div>
+              <h2 style={emptyTitleStyle}>No proofs uploaded yet</h2>
+              <p style={emptyTextStyle}>
+                Complete a competition goal with a photo or video to showcase
+                your wins here.
+              </p>
+              <a href="/" style={buttonStyle}>
+                Go to dashboard
+              </a>
+            </div>
+          ) : (
+            <div style={winsGridStyle}>
+              {proofs.map((proof) => {
+                const isHeic = proof.storage_path
+                  .toLowerCase()
+                  .endsWith(".heic");
+
+                return (
+                  <article key={proof.id} style={winCardStyle}>
+                    <div style={winMediaWrapStyle}>
+                      {!proof.signedUrl ? (
+                        <p style={winFallbackStyle}>Preview unavailable</p>
+                      ) : proof.media_type === "image" && isHeic ? (
+                        <a
+                          href={proof.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={heicLinkStyle}
+                        >
+                          📸 Open HEIC proof →
+                        </a>
+                      ) : proof.media_type === "image" ? (
+                        <a
+                          href={proof.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ display: "block", width: "100%", height: "100%" }}
+                        >
+                          <img
+                            src={proof.signedUrl}
+                            alt={proof.goal_title}
+                            style={winImageStyle}
+                          />
+                        </a>
+                      ) : (
+                        <video
+                          src={proof.signedUrl}
+                          controls
+                          style={winImageStyle}
+                        />
+                      )}
+                    </div>
+
+                    <div style={winFooterStyle}>
+                      <p style={winTitleStyle}>{proof.goal_title}</p>
+                      {proof.signedUrl && (
+                        <a
+                          href={proof.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={openProofLinkStyle}
+                        >
+                          Open full proof →
+                        </a>
+                      )}
                     </div>
                   </article>
                 );
@@ -574,7 +710,7 @@ const pageStyle = {
   minHeight: "100vh",
   background: "#F8F6EF",
   color: "#373B35",
-  padding: "30px 18px 60px",
+  padding: "30px 18px 80px",
   fontFamily: "Arial, sans-serif",
 };
 
@@ -763,7 +899,7 @@ const statDividerStyle = {
 
 const tabsStyle = {
   display: "flex",
-  gap: "32px",
+  gap: "28px",
   borderBottom: "1px solid #EEECE5",
 };
 
@@ -826,6 +962,69 @@ const highfiveBadgeStyle = {
   fontSize: "12px",
   fontWeight: "bold",
   color: "#64836A",
+};
+
+const winsGridStyle = {
+  marginTop: "22px",
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+  gap: "16px",
+};
+
+const winCardStyle = {
+  background: "#F5F4EC",
+  borderRadius: "18px",
+  overflow: "hidden",
+  display: "flex",
+  flexDirection: "column" as const,
+};
+
+const winMediaWrapStyle = {
+  width: "100%",
+  height: "190px",
+  background: "#EAE7DE",
+  display: "grid",
+  placeItems: "center",
+  overflow: "hidden",
+};
+
+const winImageStyle = {
+  width: "100%",
+  height: "100%",
+  objectFit: "cover" as const,
+};
+
+const winFallbackStyle = {
+  fontSize: "12px",
+  color: "#85877D",
+};
+
+const heicLinkStyle = {
+  fontSize: "12px",
+  fontWeight: "bold",
+  color: "#7468B9",
+  textDecoration: "none",
+  background: "#FFFEFA",
+  padding: "8px 12px",
+  borderRadius: "10px",
+};
+
+const winFooterStyle = {
+  padding: "12px 14px",
+};
+
+const winTitleStyle = {
+  margin: "0 0 4px",
+  fontSize: "13px",
+  fontWeight: "bold",
+  color: "#373B35",
+};
+
+const openProofLinkStyle = {
+  fontSize: "11px",
+  fontWeight: "bold",
+  color: "#7468B9",
+  textDecoration: "none",
 };
 
 const emptyStyle = {
