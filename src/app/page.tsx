@@ -704,26 +704,34 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <a
               href="/challenges"
-              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
               Challenges
             </a>
             <a
               href="/activity"
-              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
               Activity
             </a>
             <a
               href="/profile"
-              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
               Profile
-            <>
+            </a>
             <a
+              href="/settings"
+              aria-label="Settings"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
+            >
+              <Settings className="h-4 w-4" />
+            </a>
+          </div>
+        </header>
               href="/settings"
               aria-label="Settings"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
