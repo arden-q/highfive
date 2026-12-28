@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
+import { ensureStarterFollows } from "@/lib/autoFollow";
 
 export default function LoginPage() {
   const supabase = useMemo(() => createClient(), []);
@@ -16,18 +17,22 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
 
-    if (signInError) {
-      setError(signInError.message);
-      setLoading(false);
-      return;
-    }
+        if (signInError) {
+          setError(signInError.message);
+          setLoading(false);
+          return;
+        }
 
-    window.location.href = "/";
+        if (data.user?.id) {
+          await ensureStarterFollows(supabase, data.user.id);
+        }
+
+        window.location.href = "/";
   }
 
   return (
