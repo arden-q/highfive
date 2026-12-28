@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase";
+
+type Profile = {
+  id: string;
+  display_name: string | null;
+  username: string | null;
+};
 
 type Proof = {
   id: string;
@@ -12,25 +18,13 @@ type Proof = {
   signedUrl: string;
 };
 
-type GoalInfo = {
-  id: string;
-  title: string;
-  detail: string | null;
-  category: string | null;
-  goal_type: "personal" | "competition";
-};
-
-type Post = {
+type FeedPost = {
   id: string;
   user_id: string;
   goal_id: string | null;
   content: string;
   created_at: string;
-  profile?: {
-    username: string | null;
-    display_name: string | null;
-  };
-  goal?: GoalInfo;
+  profile?: Profile;
   proofs: Proof[];
 };
 
@@ -41,21 +35,22 @@ type Reaction = {
 
 export default function FeedPage() {
   const supabase = useMemo(() => createClient(), []);
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [posts, setPosts] = useState<FeedPost[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadFeed() {
+  const loadFeed = useCallback(async () => {
     setLoading(true);
     setError("");
 
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (authError || !user) {
       setError("Please sign in to view your feed.");
       setLoading(false);
       return;
@@ -63,26 +58,38 @@ export default function FeedPage() {
 
     setUserId(user.id);
 
-    const { data: followRows, error: followError } = await supabase
-      .from("follows")
-      .select("following_id")
-      .eq("follower_id", user.id);
+    const [followRes, blockRes] = await Promise.all([
+      supabase
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", user.id),
+      supabase
+        .from("blocked_users")
+        .select("blocked_id")
+        .eq("blocker_id", user.id),
+    ]);
 
-    if (followError) {
-      setError(followError.message);
+    if (followRes.error) setError(followRes.error.message);
+    const followedIds = (followRes.data || []).map((f) => f.following_id);
+    const blockedIds = new Set((blockRes.data || []).map((b) => b.blocked_id));
+
+    const allowedUserIds = [...new Set([user.id, ...followedIds])].filter(
+      (id) => !blockedIds.has(id)
+    );
+
+    if (allowedUserIds.length === 0) {
+      setPosts([]);
+      setReactions([]);
       setLoading(false);
       return;
     }
 
-    const followedIds = (followRows || []).map((row) => row.following_id);
-    const allowedUserIds = [...new Set([user.id, ...followedIds])];
-
-    const { data: postData, error: postError } = await supabase
+    const { data: postRows, error: postError } = await supabase
       .from("feed_posts")
       .select("id, user_id, goal_id, content, created_at")
       .in("user_id", allowedUserIds)
-      .not("goal_id", "is", null)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(50);
 
     if (postError) {
       setError(postError.message);
@@ -90,151 +97,153 @@ export default function FeedPage() {
       return;
     }
 
-    const rows = postData || [];
-    const userIds = [...new Set(rows.map((post) => post.user_id))];
-    const goalIds = [
-      ...new Set(
-        rows
-          .map((post) => post.goal_id)
-          .filter((id): id is string => Boolean(id))
-      ),
-    ];
+    const rawPosts = postRows || [];
+    const authorIds = [...new Set(rawPosts.map((p) => p.user_id))];
+    const goalIds = rawPosts
+      .map((p) => p.goal_id)
+      .filter((id): id is string => Boolean(id));
+    const postIds = rawPosts.map((p) => p.id);
 
-    const profileMap: Record<string, Post["profile"]> = {};
-    if (userIds.length) {
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, username, display_name")
-        .in("id", userIds);
+    const [profilesRes, proofsRes, reactionsRes] = await Promise.all([
+      authorIds.length > 0
+        ? supabase
+            .from("profiles")
+            .select("id, display_name, username")
+            .in("id", authorIds)
+        : Promise.resolve({ data: [] }),
+      goalIds.length > 0
+        ? supabase
+            .from("goal_proofs")
+            .select("id, goal_id, storage_path, media_type")
+            .in("goal_id", goalIds)
+        : Promise.resolve({ data: [] }),
+      postIds.length > 0
+        ? supabase
+            .from("post_highfives")
+            .select("post_id, user_id")
+            .in("post_id", postIds)
+        : Promise.resolve({ data: [] }),
+    ]);
 
-      for (const profile of profiles || []) {
-        profileMap[profile.id] = {
-          username: profile.username,
-          display_name: profile.display_name,
+    const profileMap: Record<string, Profile> = {};
+    for (const p of (profilesRes.data || []) as Profile[]) {
+      profileMap[p.id] = p;
+    }
+
+    const signedProofs: Proof[] = await Promise.all(
+      (proofsRes.data || []).map(async (proof) => {
+        const { data } = await supabase.storage
+          .from("goal-proofs")
+          .createSignedUrl(proof.storage_path, 3600);
+        return {
+          ...proof,
+          media_type: proof.media_type as "image" | "video",
+          signedUrl: data?.signedUrl || "",
         };
-      }
-    }
+      })
+    );
 
-    const goalMap: Record<string, GoalInfo> = {};
-    if (goalIds.length) {
-      const { data: goalsData } = await supabase
-        .from("goals")
-        .select("id, title, detail, category, goal_type")
-        .in("id", goalIds);
-
-      for (const goal of goalsData || []) {
-        goalMap[goal.id] = goal as GoalInfo;
-      }
-    }
-
-    const proofMap: Record<string, Proof[]> = {};
-    if (goalIds.length) {
-      const { data: proofsData } = await supabase
-        .from("goal_proofs")
-        .select("id, goal_id, storage_path, media_type")
-        .in("goal_id", goalIds);
-
-      const loadedProofs = await Promise.all(
-        (proofsData || []).map(async (proof) => {
-          const { data } = await supabase.storage
-            .from("goal-proofs")
-            .createSignedUrl(proof.storage_path, 3600);
-
-          return {
-            ...proof,
-            media_type: proof.media_type as "image" | "video",
-            signedUrl: data?.signedUrl || "",
-          };
-        })
-      );
-
-      for (const proof of loadedProofs) {
-        if (!proofMap[proof.goal_id]) proofMap[proof.goal_id] = [];
-        proofMap[proof.goal_id].push(proof);
-      }
+    const proofsByGoal: Record<string, Proof[]> = {};
+    for (const p of signedProofs) {
+      if (!proofsByGoal[p.goal_id]) proofsByGoal[p.goal_id] = [];
+      proofsByGoal[p.goal_id].push(p);
     }
 
     setPosts(
-      rows.map((post) => ({
+      rawPosts.map((post) => ({
         ...post,
         profile: profileMap[post.user_id],
-        goal: post.goal_id ? goalMap[post.goal_id] : undefined,
-        proofs: post.goal_id ? proofMap[post.goal_id] || [] : [],
+        proofs: post.goal_id ? proofsByGoal[post.goal_id] || [] : [],
       }))
     );
-
-    if (rows.length) {
-      const { data: reactionData, error: reactionError } = await supabase
-        .from("post_highfives")
-        .select("post_id, user_id")
-        .in(
-          "post_id",
-          rows.map((post) => post.id)
-        );
-
-      if (reactionError) {
-        setError(reactionError.message);
-      } else {
-        setReactions(reactionData || []);
-      }
-    } else {
-      setReactions([]);
-    }
-
+    setReactions((reactionsRes.data || []) as Reaction[]);
     setLoading(false);
-  }
+  }, [supabase]);
 
   useEffect(() => {
     loadFeed();
-  }, []);
+  }, [loadFeed]);
 
   async function toggleHighfive(postId: string) {
     if (!userId) return;
-
-    const alreadyHighfived = reactions.some(
+    const hasReacted = reactions.some(
       (r) => r.post_id === postId && r.user_id === userId
     );
 
-    if (alreadyHighfived) {
+    if (hasReacted) {
       const { error } = await supabase
         .from("post_highfives")
         .delete()
         .eq("post_id", postId)
         .eq("user_id", userId);
-
-      if (error) {
-        setError(error.message);
-        return;
+      if (!error) {
+        setReactions((prev) =>
+          prev.filter((r) => !(r.post_id === postId && r.user_id === userId))
+        );
       }
-
-      setReactions((current) =>
-        current.filter(
-          (r) => !(r.post_id === postId && r.user_id === userId)
-        )
-      );
     } else {
-      const { error } = await supabase.from("post_highfives").insert({
-        post_id: postId,
-        user_id: userId,
-      });
-
-      if (error) {
-        setError(error.message);
-        return;
+      const { error } = await supabase
+        .from("post_highfives")
+        .insert({ post_id: postId, user_id: userId });
+      if (!error) {
+        setReactions((prev) => [...prev, { post_id: postId, user_id: userId }]);
       }
-
-      setReactions((current) => [
-        ...current,
-        { post_id: postId, user_id: userId },
-      ]);
     }
   }
 
-  function timeAgo(date: string) {
-    const seconds = Math.floor(
-      (Date.now() - new Date(date).getTime()) / 1000
-    );
+  async function deletePost(postId: string) {
+    if (!userId) return;
+    const { error } = await supabase
+      .from("feed_posts")
+      .delete()
+      .eq("id", postId)
+      .eq("user_id", userId);
+    if (!error) {
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      setReactions((prev) => prev.filter((r) => r.post_id !== postId));
+    }
+  }
 
+  async function reportPost(postId: string, reportedUserId: string) {
+    if (!userId) return;
+    const reason = window.prompt(
+      "Why are you reporting this post? (e.g., inappropriate, spam, harassment)"
+    );
+    if (!reason?.trim()) return;
+
+    const { error } = await supabase.from("content_reports").insert({
+      reporter_id: userId,
+      reported_user_id: reportedUserId,
+      post_id: postId,
+      reason: reason.trim(),
+    });
+
+    if (error) setError(error.message);
+    else alert("Thanks for reporting. We'll review this post.");
+  }
+
+  async function blockUser(targetUserId: string) {
+    if (!userId || targetUserId === userId) return;
+    const confirmed = window.confirm(
+      "Block this user? Their posts will be hidden from your feed."
+    );
+    if (!confirmed) return;
+
+    const { error } = await supabase.from("blocked_users").insert({
+      blocker_id: userId,
+      blocked_id: targetUserId,
+    });
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    setPosts((current) => current.filter((p) => p.user_id !== targetUserId));
+  }
+
+  function timeAgo(date: string) {
+    const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
     if (seconds < 60) return "Just now";
     if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
     if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
@@ -242,200 +251,190 @@ export default function FeedPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f8f3] px-4 py-8 text-[#34443a]">
+    <main className="min-h-screen bg-[#faf9f6] px-5 py-8 pb-24 text-[#34433a]">
       <div className="mx-auto max-w-2xl">
         <header className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">
-              highfive <span className="text-[#9bb89e]">✳</span>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Feed <span className="text-[#9bb89e]">✳</span>
             </h1>
             <p className="mt-1 text-sm text-[#89938b]">
-              Completed competition goals from you and friends.
+              Completed competition goals from you and your friends.
             </p>
           </div>
           <Link
             href="/"
-            className="text-sm font-semibold text-[#777c70] hover:text-[#34443a]"
+            className="text-sm font-semibold text-[#777c70] hover:text-[#34433a]"
           >
             ← Dashboard
           </Link>
         </header>
 
         {error && (
-          <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
             {error}
           </p>
         )}
 
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold">Competition feed</h2>
-          <button
-            onClick={loadFeed}
-            className="text-sm font-semibold text-[#829e86]"
-          >
-            Refresh
-          </button>
-        </div>
-
         {loading ? (
-          <p className="py-10 text-center text-sm text-[#89938b]">
+          <div className="rounded-3xl bg-white p-8 text-center text-sm text-[#929990]">
             Loading feed...
-          </p>
+          </div>
         ) : posts.length === 0 ? (
-          <div className="rounded-3xl border border-[#e8ebe3] bg-white p-10 text-center">
-            <p className="text-lg font-bold">No completed challenges yet ✳</p>
-            <p className="mt-2 text-sm text-[#89938b]">
-              Complete a competition goal with proof, or follow friends to see
+          <div className="rounded-3xl border border-dashed border-[#dcded7] bg-white p-10 text-center">
+            <p className="text-3xl">✳</p>
+            <h2 className="mt-3 font-bold">No wins posted yet</h2>
+            <p className="mt-1 text-sm text-[#89938b]">
+              Complete a competition goal with proof or follow friends to see
               their wins here.
             </p>
-            <Link
-              href="/"
-              className="mt-5 inline-block rounded-full bg-[#e8eee7] px-5 py-2 text-sm font-semibold"
-            >
-              Go to goals →
-            </Link>
           </div>
         ) : (
           <div className="space-y-4">
             {posts.map((post) => {
-              const postReactions = reactions.filter(
+              const count = reactions.filter(
                 (r) => r.post_id === post.id
-              );
-              const liked = postReactions.some(
-                (r) => r.user_id === userId
+              ).length;
+              const reacted = reactions.some(
+                (r) => r.post_id === post.id && r.user_id === userId
               );
 
               return (
                 <article
                   key={post.id}
-                  className="rounded-3xl border border-[#e8ebe3] bg-white p-5 shadow-sm"
+                  className="rounded-3xl border border-[#eeeae3] bg-white p-5"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <Link
-                        href={`/profile/${post.user_id}`}
-                        className="hover:underline"
-                      >
-                        <p className="font-bold">
-                          {post.profile?.display_name ||
-                            post.profile?.username ||
-                            "Highfive member"}
+                  <div className="mb-3 flex items-start justify-between gap-2">
+                    <Link
+                      href={
+                        post.user_id === userId
+                          ? "/profile"
+                          : `/profile/${post.user_id}`
+                      }
+                      className="block hover:opacity-80"
+                    >
+                      <p className="font-bold">
+                        {post.profile?.display_name ||
+                          post.profile?.username ||
+                          "Highfive member"}
+                      </p>
+                      {post.profile?.username && (
+                        <p className="text-xs text-[#89938b]">
+                          @{post.profile.username}
                         </p>
-                        {post.profile?.username && (
-                          <p className="text-xs text-[#89938b]">
-                            @{post.profile.username}
-                          </p>
-                        )}
-                      </Link>
+                      )}
                       <p className="mt-1 text-xs text-[#a0aaa1]">
                         {timeAgo(post.created_at)}
                       </p>
-                    </div>
+                    </Link>
 
-                    <span className="rounded-full bg-[#fff0ce] px-3 py-1 text-xs font-semibold text-[#92794e]">
-                      Competition
-                    </span>
+                    {post.user_id === userId ? (
+                      <button
+                        onClick={() => deletePost(post.id)}
+                        className="text-xs text-[#a0aaa1] hover:text-red-500"
+                      >
+                        Delete
+                      </button>
+                    ) : (
+                      <div className="flex gap-3">
+                        <button
+                          onClick={() => reportPost(post.id, post.user_id)}
+                          className="text-xs text-[#a0aaa1] hover:text-[#92794e]"
+                        >
+                          Report
+                        </button>
+                        <button
+                          onClick={() => blockUser(post.user_id)}
+                          className="text-xs text-[#a0aaa1] hover:text-red-500"
+                        >
+                          Block
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="my-4">
-                    <h3 className="text-base font-bold text-[#34443a]">
-                      {post.goal?.title || post.content}
-                    </h3>
-                    {post.goal?.detail && (
-                      <p className="mt-1 text-sm text-[#78847a]">
-                        {post.goal.detail}
-                      </p>
-                    )}
-                    {post.goal?.category && (
-                      <span className="mt-2 inline-block rounded-full bg-[#eee9f7] px-3 py-0.5 text-xs font-semibold text-[#7468B9]">
-                        {post.goal.category}
-                      </span>
-                    )}
-                  </div>
+                  <p className="mb-4 whitespace-pre-wrap text-sm leading-relaxed text-[#34433a]">
+                    {post.content}
+                  </p>
 
                   {post.proofs.length > 0 && (
-                                      <div className="mb-4 space-y-2">
-                                        {post.proofs.map((proof) => {
-                                          const isHeic = proof.storage_path
-                                            .toLowerCase()
-                                            .endsWith(".heic");
+                    <div className="mb-4 space-y-2">
+                      {post.proofs.map((proof) => {
+                        const isHeic = proof.storage_path
+                          .toLowerCase()
+                          .endsWith(".heic");
 
-                                          if (!proof.signedUrl) {
-                                            return (
-                                              <p
-                                                key={proof.id}
-                                                className="text-xs text-[#929990]"
-                                              >
-                                                Proof uploaded. Preview unavailable.
-                                              </p>
-                                            );
-                                          }
+                        if (!proof.signedUrl) {
+                          return (
+                            <p
+                              key={proof.id}
+                              className="text-xs text-[#929990]"
+                            >
+                              Proof uploaded. Preview unavailable.
+                            </p>
+                          );
+                        }
 
-                                          if (proof.media_type === "image" && isHeic) {
-                                            return (
-                                              <a
-                                                key={proof.id}
-                                                href={proof.signedUrl}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="inline-flex items-center gap-2 rounded-xl bg-[#faf9f6] px-4 py-2.5 text-xs font-semibold text-[#7468B9] hover:bg-[#eee9f7]"
-                                              >
-                                                📸 Open HEIC proof →
-                                              </a>
-                                            );
-                                          }
+                        if (proof.media_type === "image" && isHeic) {
+                          return (
+                            <a
+                              key={proof.id}
+                              href={proof.signedUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-2 rounded-xl bg-[#faf9f6] px-4 py-2.5 text-xs font-semibold text-[#7468B9] hover:bg-[#eee9f7]"
+                            >
+                              📸 Open HEIC proof →
+                            </a>
+                          );
+                        }
 
-                                          return (
-                                            <div key={proof.id} className="space-y-1.5">
-                                              {proof.media_type === "image" ? (
-                                                <a
-                                                  href={proof.signedUrl}
-                                                  target="_blank"
-                                                  rel="noreferrer"
-                                                >
-                                                  <img
-                                                    src={proof.signedUrl}
-                                                    alt="Competition proof"
-                                                    className="max-h-96 w-full rounded-2xl bg-[#faf9f6] object-cover"
-                                                  />
-                                                </a>
-                                              ) : (
-                                                <video
-                                                  src={proof.signedUrl}
-                                                  controls
-                                                  className="max-h-96 w-full rounded-2xl bg-black"
-                                                />
-                                              )}
-                                              <a
-                                                href={proof.signedUrl}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="inline-block text-xs font-semibold text-[#7468B9] hover:underline"
-                                              >
-                                                Open full proof →
-                                              </a>
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
+                        return (
+                          <div key={proof.id} className="space-y-1.5">
+                            {proof.media_type === "image" ? (
+                              <a
+                                href={proof.signedUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <img
+                                  src={proof.signedUrl}
+                                  alt="Competition proof"
+                                  className="max-h-96 w-full rounded-2xl bg-[#faf9f6] object-cover"
+                                />
+                              </a>
+                            ) : (
+                              <video
+                                src={proof.signedUrl}
+                                controls
+                                className="max-h-96 w-full rounded-2xl bg-black"
+                              />
+                            )}
+                            <a
+                              href={proof.signedUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-block text-xs font-semibold text-[#7468B9] hover:underline"
+                            >
+                              Open full proof →
+                            </a>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
-                  <div className="flex items-center justify-between border-t border-[#f0f1ec] pt-3">
+                  <div className="border-t border-[#f3f1ec] pt-3">
                     <button
                       onClick={() => toggleHighfive(post.id)}
-                      className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                        liked
-                          ? "bg-[#e8eee7] text-[#64836a]"
-                          : "bg-[#f5f5f0] text-[#78847a] hover:bg-[#e8eee7]"
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                        reacted
+                          ? "bg-[#e8eee7] text-[#43835e]"
+                          : "bg-[#f5f4ec] text-[#777c70] hover:bg-[#eee9f7] hover:text-[#7468B9]"
                       }`}
                     >
-                      {liked ? "✳ Highfived" : "✳ Highfive"}
+                      ✳ {count} {count === 1 ? "Highfive" : "Highfives"}
                     </button>
-
-                    <span className="text-sm text-[#89938b]">
-                      {postReactions.length}{" "}
-                      {postReactions.length === 1 ? "Highfive" : "Highfives"}
-                    </span>
                   </div>
                 </article>
               );

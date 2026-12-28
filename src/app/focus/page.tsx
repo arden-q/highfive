@@ -128,14 +128,13 @@ function FocusTimerContent() {
   function formatTime(totalSeconds: number) {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
-
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
 
   const progress = ((duration - secondsLeft) / duration) * 100;
 
   return (
-    <main className="min-h-screen bg-[#faf9f6] px-5 py-8 text-[#34433a]">
+    <main className="min-h-screen bg-[#faf9f6] px-5 py-8 pb-24 text-[#34433a]">
       <div className="mx-auto max-w-xl">
         <header className="mb-10 flex items-center justify-between">
           <a
@@ -243,21 +242,29 @@ function FocusTimerContent() {
           )}
 
           {secondsLeft === 0 && (
-            <div className="mt-5 rounded-2xl bg-white/70 p-3 text-sm font-semibold text-[#718477]">
+            <div className="mt-5 rounded-2xl bg-white/80 p-4 text-sm font-semibold text-[#718477]">
               <p>
                 {mode === "focus"
                   ? proofSaved
-                    ? "Focus proof saved for your goal! 🎉"
-                    : "Focus session complete! Great work 🎉"
+                    ? "Focus proof saved for your goal!"
+                    : "Focus session complete! Great work."
                   : "Break finished! Ready to focus again?"}
               </p>
               {mode === "focus" && (
-                <a
-                  href={goalId ? "/" : "/feed"}
-                  className="mt-2 inline-block text-xs font-semibold text-[#64836a] underline"
-                >
-                  {goalId ? "Back to goal →" : "View feed →"}
-                </a>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  <a
+                    href="/"
+                    className="rounded-full bg-[#91ad96] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#7e9c83]"
+                  >
+                    Upload proof & complete goal →
+                  </a>
+                  <a
+                    href="/feed"
+                    className="rounded-full bg-[#e8eee7] px-4 py-1.5 text-xs font-semibold text-[#64836a]"
+                  >
+                    View feed
+                  </a>
+                </div>
               )}
             </div>
           )}

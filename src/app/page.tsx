@@ -50,6 +50,38 @@ function calculateStreak(dates: Set<string>, today: string) {
   return streak;
 }
 
+function getDeadlineBadge(
+  targetDate: string | null | undefined,
+  today: string | null
+) {
+  if (!targetDate || !today) return null;
+  const target = new Date(`${targetDate}T12:00:00`).getTime();
+  const now = new Date(`${today}T12:00:00`).getTime();
+  const diffDays = Math.round((target - now) / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0)
+    return { label: "Past due", className: "bg-[#fceeee] text-[#b94c4c]" };
+  if (diffDays === 0)
+    return { label: "Due today", className: "bg-[#fff0ce] text-[#92794e]" };
+  if (diffDays === 1)
+    return { label: "1 day left", className: "bg-[#fff0ce] text-[#92794e]" };
+  if (diffDays <= 7)
+    return {
+      label: `${diffDays} days left`,
+      className: "bg-[#fff0ce] text-[#92794e]",
+    };
+  return {
+    label: `Due ${new Date(`${targetDate}T12:00:00`).toLocaleDateString(
+      "en-US",
+      {
+        month: "short",
+        day: "numeric",
+      }
+    )}`,
+    className: "bg-[#f5f4ec] text-[#777c70]",
+  };
+}
+
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
 
@@ -84,6 +116,28 @@ export default function Home() {
   const [saving, setSaving] = useState(false);
   const [busyGoal, setBusyGoal] = useState<string | null>(null);
   const [error, setError] = useState("");
+
+  const ensureFeedPostForGoal = useCallback(
+    async (goalId: string, goalTitle: string, ownerId: string) => {
+      const { data: existing, error: fetchError } = await supabase
+        .from("feed_posts")
+        .select("id")
+        .eq("goal_id", goalId)
+        .maybeSingle();
+
+      if (fetchError) return fetchError.message;
+      if (existing) return null;
+
+      const { error: insertError } = await supabase.from("feed_posts").insert({
+        user_id: ownerId,
+        goal_id: goalId,
+        content: `Completed competition goal: ${goalTitle}`,
+      });
+
+      return insertError ? insertError.message : null;
+    },
+    [supabase]
+  );
 
   const loadDashboard = useCallback(async () => {
     setError("");
@@ -462,17 +516,12 @@ export default function Home() {
 
     if (goal.goal_type === "competition" && userId) {
       if (newValue) {
-        const { error: postError } = await supabase
-          .from("feed_posts")
-          .upsert(
-            {
-              user_id: userId,
-              goal_id: goal.id,
-              content: `Completed competition goal: ${goal.title}`,
-            },
-            { onConflict: "goal_id" }
-          );
-        if (postError) setError(postError.message);
+        const postError = await ensureFeedPostForGoal(
+          goal.id,
+          goal.title,
+          userId
+        );
+        if (postError) setError(postError);
       } else {
         await supabase
           .from("feed_posts")
@@ -583,17 +632,8 @@ export default function Home() {
         }
       }
 
-      const { error: postError } = await supabase
-        .from("feed_posts")
-        .upsert(
-          {
-            user_id: userId,
-            goal_id: goalId,
-            content: `Completed competition goal: ${goal.title}`,
-          },
-          { onConflict: "goal_id" }
-        );
-      if (postError) setError(postError.message);
+      const postError = await ensureFeedPostForGoal(goalId, goal.title, userId);
+      if (postError) setError(postError);
     }
 
     setBusyGoal(null);
@@ -681,6 +721,12 @@ export default function Home() {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <a
+              href="/challenges"
+              className="rounded-full bg-[#e8eee7] px-4 py-2 text-sm font-semibold text-[#557059]"
+            >
+              Challenges
+            </a>
             <a
               href="/activity"
               className="rounded-full bg-[#fff0ce] px-4 py-2 text-sm font-semibold text-[#92794e]"
@@ -1027,6 +1073,7 @@ export default function Home() {
                   (proof) => proof.goal_id === goal.id
                 );
                 const hasProof = goalProofs.length > 0;
+                const deadlineBadge = getDeadlineBadge(goal.target_date, today);
 
                 if (goal.goal_type === "personal") {
                   const goalMilestones = milestones.filter(
@@ -1058,6 +1105,13 @@ export default function Home() {
                                 {weeklyCount}/{goal.weekly_commitment} this week
                               </span>
                             )}
+                            {deadlineBadge && (
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${deadlineBadge.className}`}
+                              >
+                                {deadlineBadge.label}
+                              </span>
+                            )}
                           </div>
 
                           <h3 className="mt-2 text-base font-bold text-[#34433a]">
@@ -1072,17 +1126,6 @@ export default function Home() {
                                   {completedCount}/{goalMilestones.length}{" "}
                                   {unitLabel}
                                 </span>
-                                {goal.target_date && (
-                                  <span className="text-[#929990]">
-                                    Due{" "}
-                                    {new Date(
-                                      `${goal.target_date}T12:00:00`
-                                    ).toLocaleDateString("en-US", {
-                                      month: "short",
-                                      day: "numeric",
-                                    })}
-                                  </span>
-                                )}
                               </div>
 
                               {/* Rounded milestone indicators */}
@@ -1168,7 +1211,7 @@ export default function Home() {
                 return (
                   <article
                     key={goal.id}
-                    className="rounded-3xl border border-[#eeeae3] bg-white p-5"
+                    className="hf-animate-card rounded-3xl border border-[#eeeae3] bg-white p-5"
                   >
                     <div className="flex items-start gap-3">
                       <button
@@ -1210,16 +1253,11 @@ export default function Home() {
                             Competition
                           </span>
 
-                          {goal.target_date && (
-                            <span className="rounded-full bg-[#fff0ce] px-3 py-1 text-xs font-semibold text-[#92794e]">
-                              Due{" "}
-                              {new Date(
-                                `${goal.target_date}T12:00:00`
-                              ).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}
+                          {deadlineBadge && (
+                            <span
+                              className={`rounded-full px-3 py-1 text-xs font-semibold ${deadlineBadge.className}`}
+                            >
+                              {deadlineBadge.label}
                             </span>
                           )}
                         </div>
@@ -1304,7 +1342,10 @@ export default function Home() {
         </section>
 
         <footer className="mt-10 pb-5 text-center text-xs text-[#a4aaa3]">
-          Made for progress, not perfection. ✳
+          Made for progress, not perfection. ✳{" "}
+          <a href="/privacy" className="underline hover:text-[#34433a]">
+            Privacy Policy
+          </a>
         </footer>
       </div>
 
