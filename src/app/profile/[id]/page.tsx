@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase";
 
 type Profile = {
@@ -15,14 +14,17 @@ type Profile = {
 
 type Post = {
   id: string;
-  user_id: string;
   content: string;
   created_at: string;
 };
 
-type Reaction = {
-  post_id: string;
-  user_id: string;
+type ProofItem = {
+  id: string;
+  goal_id: string;
+  goal_title: string;
+  storage_path: string;
+  media_type: "image" | "video";
+  signedUrl: string;
 };
 
 function UserProfileContent() {
@@ -30,15 +32,16 @@ function UserProfileContent() {
   const targetId = typeof params?.id === "string" ? params.id : "";
   const supabase = useMemo(() => createClient(), []);
 
-  const [currentUserId, setCurrentUserId] = useState("");
+  const [meId, setMeId] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [proofs, setProofs] = useState<ProofItem[]>([]);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [isFollowing, setIsFollowing] = useState(false);
-  const [busyFollow, setBusyFollow] = useState(false);
+  const [tab, setTab] = useState<"Posts" | "Wins" | "About">("Posts");
   const [loading, setLoading] = useState(true);
+  const [busyFollow, setBusyFollow] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -54,121 +57,135 @@ function UserProfileContent() {
       } = await supabase.auth.getUser();
 
       if (!active) return;
+      setMeId(user?.id ?? null);
 
-      const viewerId = user?.id ?? "";
-      setCurrentUserId(viewerId);
+      const [
+        profileRes,
+        followersRes,
+        followingRes,
+        postsRes,
+        goalsRes,
+        proofsRes,
+        followCheckRes,
+      ] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, username, display_name, bio, avatar_url")
+          .eq("id", targetId)
+          .maybeSingle(),
 
-      const [profileResult, followersResult, followingResult, postsResult] =
-        await Promise.all([
-          supabase
-            .from("profiles")
-            .select("id, username, display_name, bio, avatar_url")
-            .eq("id", targetId)
-            .maybeSingle(),
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("following_id", targetId),
 
-          supabase
-            .from("follows")
-            .select("id", { count: "exact", head: true })
-            .eq("following_id", targetId),
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("follower_id", targetId),
 
-          supabase
-            .from("follows")
-            .select("id", { count: "exact", head: true })
-            .eq("follower_id", targetId),
+        supabase
+          .from("feed_posts")
+          .select("id, content, created_at")
+          .eq("user_id", targetId)
+          .order("created_at", { ascending: false }),
 
-          supabase
-            .from("feed_posts")
-            .select("id, user_id, content, created_at")
-            .eq("user_id", targetId)
-            .order("created_at", { ascending: false }),
-        ]);
+        supabase
+          .from("goals")
+          .select("id, title")
+          .eq("user_id", targetId)
+          .eq("goal_type", "competition")
+          .eq("is_completed", true),
+
+        supabase
+          .from("goal_proofs")
+          .select("id, goal_id, storage_path, media_type")
+          .eq("user_id", targetId),
+
+        user
+          ? supabase
+              .from("follows")
+              .select("id")
+              .eq("follower_id", user.id)
+              .eq("following_id", targetId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
 
       if (!active) return;
 
-      if (profileResult.error) {
-        setError(profileResult.error.message);
+      if (profileRes.error) {
+        setError(profileRes.error.message);
         setLoading(false);
         return;
       }
 
-      if (!profileResult.data) {
-        setError("Profile not found.");
-        setLoading(false);
-        return;
-      }
+      setProfile((profileRes.data as Profile) || null);
+      setFollowersCount(followersRes.count ?? 0);
+      setFollowingCount(followingRes.count ?? 0);
+      setPosts((postsRes.data || []) as Post[]);
+      setIsFollowing(Boolean(followCheckRes?.data));
 
-      setProfile(profileResult.data as Profile);
-      setFollowersCount(followersResult.count ?? 0);
-      setFollowingCount(followingResult.count ?? 0);
-
-      const userPosts = (postsResult.data || []) as Post[];
-      setPosts(userPosts);
-
-      if (userPosts.length > 0) {
-        const { data: reactionData } = await supabase
-          .from("post_highfives")
-          .select("post_id, user_id")
-          .in(
-            "post_id",
-            userPosts.map((p) => p.id)
-          );
-
-        if (active) {
-          setReactions((reactionData || []) as Reaction[]);
+      if (!proofsRes.error && proofsRes.data) {
+        const goalTitleMap: Record<string, string> = {};
+        for (const g of goalsRes.data || []) {
+          goalTitleMap[g.id] = g.title;
         }
-      }
 
-      if (viewerId && viewerId !== targetId) {
-        const { data: followRow } = await supabase
-          .from("follows")
-          .select("id")
-          .eq("follower_id", viewerId)
-          .eq("following_id", targetId)
-          .maybeSingle();
+        const loadedProofs = await Promise.all(
+          proofsRes.data.map(async (p) => {
+            const { data } = await supabase.storage
+              .from("goal-proofs")
+              .createSignedUrl(p.storage_path, 3600);
 
-        if (active) {
-          setIsFollowing(Boolean(followRow));
-        }
+            return {
+              id: p.id,
+              goal_id: p.goal_id,
+              goal_title: goalTitleMap[p.goal_id] || "Completed goal",
+              storage_path: p.storage_path,
+              media_type: p.media_type as "image" | "video",
+              signedUrl: data?.signedUrl || "",
+            };
+          })
+        );
+
+        if (active) setProofs(loadedProofs);
       }
 
       setLoading(false);
     }
 
     load();
-
     return () => {
       active = false;
     };
   }, [supabase, targetId]);
 
   async function toggleFollow() {
-    if (!currentUserId || currentUserId === targetId || busyFollow) return;
-
+    if (!meId || !targetId || meId === targetId) return;
     setBusyFollow(true);
     setError("");
 
     if (isFollowing) {
-      const { error: deleteError } = await supabase
+      const { error: delError } = await supabase
         .from("follows")
         .delete()
-        .eq("follower_id", currentUserId)
+        .eq("follower_id", meId)
         .eq("following_id", targetId);
 
-      if (deleteError) {
-        setError(deleteError.message);
-      } else {
+      if (delError) setError(delError.message);
+      else {
         setIsFollowing(false);
         setFollowersCount((c) => Math.max(0, c - 1));
       }
     } else {
-      const { error: insertError } = await supabase.from("follows").insert({
-        follower_id: currentUserId,
+      const { error: insError } = await supabase.from("follows").insert({
+        follower_id: meId,
         following_id: targetId,
       });
 
-      if (insertError) {
-        setError(insertError.message);
-      } else {
+      if (insError) setError(insError.message);
+      else {
         setIsFollowing(true);
         setFollowersCount((c) => c + 1);
       }
@@ -177,61 +194,53 @@ function UserProfileContent() {
     setBusyFollow(false);
   }
 
-  function timeAgo(date: string) {
-    const seconds = Math.floor(
-      (Date.now() - new Date(date).getTime()) / 1000
-    );
-
-    if (seconds < 60) return "Just now";
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    return `${Math.floor(seconds / 86400)}d ago`;
-  }
-
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#f8f6ef] px-4 py-8 text-[#373b35]">
-        <div className="mx-auto max-w-2xl rounded-3xl bg-[#fffefa] p-8 text-center text-sm text-[#85877d] shadow-sm">
-          Loading profile...
-        </div>
+      <main className="min-h-screen bg-[#f8f6ef] px-5 py-12 text-center text-sm text-[#89938b]">
+        Loading profile...
       </main>
     );
   }
 
   if (!profile) {
     return (
-      <main className="min-h-screen bg-[#f8f6ef] px-4 py-8 text-[#373b35]">
-        <div className="mx-auto max-w-2xl rounded-3xl bg-[#fffefa] p-8 text-center shadow-sm">
-          <p className="font-bold">{error || "Profile not found."}</p>
-          <Link
-            href="/friends"
-            className="mt-4 inline-block rounded-full bg-[#eae6f8] px-5 py-2 text-sm font-semibold text-[#7165b5]"
-          >
-            ← Back to Friends
-          </Link>
-        </div>
+      <main className="min-h-screen bg-[#f8f6ef] px-5 py-12 text-center text-[#373b35]">
+        <p className="text-sm text-[#89938b]">
+          {error || "Profile not found."}
+        </p>
+        <a
+          href="/friends"
+          className="mt-4 inline-block rounded-full bg-[#e8eee7] px-5 py-2 text-sm font-semibold"
+        >
+          ← Back to friends
+        </a>
       </main>
     );
   }
 
-  const isSelf = currentUserId === profile.id;
+  const isMe = meId === profile.id;
 
   return (
-    <main className="min-h-screen bg-[#f8f6ef] px-4 py-8 text-[#373b35]">
-      <div className="mx-auto max-w-2xl rounded-3xl bg-[#fffefa] p-6 shadow-sm sm:p-8">
+    <main className="min-h-screen bg-[#f8f6ef] px-5 py-8 pb-24 text-[#373b35]">
+      <div className="mx-auto max-w-3xl rounded-3xl bg-[#fffefa] p-6 shadow-sm sm:p-8">
         <div className="flex items-center justify-between border-b border-[#f0eee6] pb-4">
-          <Link href="/friends" className="text-sm font-semibold text-[#777c70]">
+          <a
+            href="/friends"
+            className="text-sm font-semibold text-[#777c70] hover:text-[#373b35]"
+          >
             ← Friends
-          </Link>
-          <span className="text-xl font-bold text-[#8276c9]">highfive ✋</span>
+          </a>
+          <span className="text-xl font-bold text-[#8276c9]">
+            highfive <span className="text-[#9bb89e]">✳</span>
+          </span>
         </div>
 
         <section className="flex flex-wrap items-center gap-6 py-7">
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[#f3f0e7] bg-gradient-to-br from-[#b8d5c0] to-[#c9bdf0] text-3xl font-bold text-white">
+          <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-[#f3f0e7] bg-gradient-to-br from-[#b8d5c0] to-[#c9bdf0] text-3xl font-bold text-white">
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}
-                alt={profile.display_name || "Profile picture"}
+                alt={profile.display_name || "Profile"}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -242,31 +251,29 @@ function UserProfileContent() {
           </div>
 
           <div className="min-w-[200px] flex-1">
-            <h1 className="text-2xl font-bold">
+            <h1 className="text-2xl font-bold tracking-tight">
               {profile.display_name || "Highfive member"}
             </h1>
             <p className="text-sm text-[#92918b]">
               @{profile.username || "username"}
             </p>
-            {profile.bio && (
-              <p className="mt-2 text-sm leading-relaxed text-[#65695f]">
-                {profile.bio}
-              </p>
-            )}
+            <p className="mt-2 text-sm text-[#65695f]">
+              {profile.bio || "No bio yet."}
+            </p>
 
-            <div className="mt-4">
-              {isSelf ? (
-                <Link
-                  href="/profile"
-                  className="inline-block rounded-xl bg-[#eae6f8] px-4 py-2 text-xs font-bold text-[#7165b5]"
-                >
-                  ✎ Edit Profile
-                </Link>
-              ) : (
+            {isMe ? (
+              <a
+                href="/profile"
+                className="mt-3 inline-block rounded-xl bg-[#eae6f8] px-4 py-2 text-xs font-bold text-[#7165b5]"
+              >
+                Edit Profile
+              </a>
+            ) : (
+              meId && (
                 <button
                   onClick={toggleFollow}
-                  disabled={!currentUserId || busyFollow}
-                  className={`rounded-xl px-5 py-2 text-xs font-bold disabled:opacity-50 ${
+                  disabled={busyFollow}
+                  className={`mt-3 rounded-xl px-5 py-2 text-xs font-bold ${
                     isFollowing
                       ? "bg-[#eae6f8] text-[#7165b5]"
                       : "bg-[#9184cf] text-white"
@@ -274,64 +281,155 @@ function UserProfileContent() {
                 >
                   {busyFollow ? "..." : isFollowing ? "Following" : "Follow"}
                 </button>
-              )}
-            </div>
+              )
+            )}
           </div>
         </section>
 
         {error && (
-          <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="mb-4 rounded-xl bg-[#fceeee] p-3 text-xs text-[#b94c4c]">
             {error}
           </p>
         )}
 
-        <section className="mb-7 flex items-center justify-around rounded-2xl bg-[#f5f4ec] py-4">
-          <div className="flex flex-1 flex-col items-center">
-            <strong className="text-xl text-[#7468b9]">{posts.length}</strong>
-            <span className="text-xs text-[#85877d]">Posts</span>
+        <section className="mb-6 flex items-center justify-around rounded-2xl bg-[#f5f4ec] py-4">
+          <div className="text-center">
+            <p className="text-xl font-bold text-[#7468b9]">{proofs.length}</p>
+            <p className="text-xs text-[#85877d]">Wins</p>
           </div>
           <div className="h-8 w-px bg-[#e3e1d8]" />
-          <div className="flex flex-1 flex-col items-center">
-            <strong className="text-xl text-[#7468b9]">{followersCount}</strong>
-            <span className="text-xs text-[#85877d]">Followers</span>
+          <div className="text-center">
+            <p className="text-xl font-bold text-[#7468b9]">{followersCount}</p>
+            <p className="text-xs text-[#85877d]">Followers</p>
           </div>
           <div className="h-8 w-px bg-[#e3e1d8]" />
-          <div className="flex flex-1 flex-col items-center">
-            <strong className="text-xl text-[#7468b9]">{followingCount}</strong>
-            <span className="text-xs text-[#85877d]">Following</span>
+          <div className="text-center">
+            <p className="text-xl font-bold text-[#7468b9]">{followingCount}</p>
+            <p className="text-xs text-[#85877d]">Following</p>
           </div>
         </section>
 
-        <h2 className="mb-3 text-base font-bold text-[#484c43]">Posts</h2>
+        <div className="flex gap-6 border-b border-[#eeece5]">
+          {(["Posts", "Wins", "About"] as const).map((item) => (
+            <button
+              key={item}
+              onClick={() => setTab(item)}
+              className={`border-b-[3px] px-2 pb-3 text-sm font-bold transition ${
+                tab === item
+                  ? "border-[#a69ae9] text-[#7468c9]"
+                  : "border-transparent text-[#92918f]"
+              }`}
+            >
+              {item === "Wins" ? `Wins (${proofs.length})` : item}
+            </button>
+          ))}
+        </div>
 
-        {posts.length === 0 ? (
-          <div className="rounded-2xl bg-[#f5f4ec] p-8 text-center text-sm text-[#92918b]">
-            No posts shared yet.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {posts.map((post) => {
-              const count = reactions.filter(
-                (r) => r.post_id === post.id
-              ).length;
-
-              return (
+        {tab === "Posts" ? (
+          posts.length === 0 ? (
+            <p className="py-10 text-center text-sm text-[#92918b]">
+              No posts yet.
+            </p>
+          ) : (
+            <div className="mt-5 space-y-3">
+              {posts.map((post) => (
                 <article
                   key={post.id}
-                  className="rounded-2xl bg-[#f5f4ec] p-4"
+                  className="rounded-2xl bg-[#f5f4ec] p-4 text-sm"
                 >
-                  <p className="text-xs text-[#92918b]">
-                    {timeAgo(post.created_at)}
-                  </p>
-                  <p className="my-2 whitespace-pre-wrap break-words text-sm leading-6">
+                  <p className="whitespace-pre-wrap text-[#373b35]">
                     {post.content}
                   </p>
-                  <div className="border-t border-[#e8e5dc] pt-2 text-xs font-bold text-[#64836a]">
-                    ✳ {count} {count === 1 ? "Highfive" : "Highfives"}
-                  </div>
+                  <p className="mt-2 text-xs text-[#92918b]">
+                    {new Date(post.created_at).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </p>
                 </article>
-              );
-            })}
+              ))}
+            </div>
+          )
+        ) : tab === "Wins" ? (
+          proofs.length === 0 ? (
+            <p className="py-10 text-center text-sm text-[#92918b]">
+              No competition wins visible yet.
+            </p>
+          ) : (
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {proofs.map((proof) => {
+                const isHeic = proof.storage_path
+                  .toLowerCase()
+                  .endsWith(".heic");
+
+                return (
+                  <article
+                    key={proof.id}
+                    className="overflow-hidden rounded-2xl bg-[#f5f4ec]"
+                  >
+                    <div className="grid h-44 w-full place-items-center bg-[#eae7de]">
+                      {!proof.signedUrl ? (
+                        <span className="text-xs text-[#85877d]">
+                          Preview unavailable
+                        </span>
+                      ) : proof.media_type === "image" && isHeic ? (
+                        <a
+                          href={proof.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#7468b9]"
+                        >
+                          📸 Open HEIC proof →
+                        </a>
+                      ) : proof.media_type === "image" ? (
+                        <a
+                          href={proof.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="h-full w-full"
+                        >
+                          <img
+                            src={proof.signedUrl}
+                            alt={proof.goal_title}
+                            className="h-full w-full object-cover"
+                          />
+                        </a>
+                      ) : (
+                        <video
+                          src={proof.signedUrl}
+                          controls
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <p className="text-xs font-bold text-[#373b35]">
+                        {proof.goal_title}
+                      </p>
+                      {proof.signedUrl && (
+                        <a
+                          href={proof.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-1 inline-block text-[11px] font-bold text-[#7468b9]"
+                        >
+                          Open full proof →
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          <div className="mt-5 rounded-2xl bg-[#f5f4ec] p-5 text-sm">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9185cb]">
+              About
+            </p>
+            <p className="mt-2 text-[#65695f]">
+              {profile.bio || "This person hasn't added a bio yet."}
+            </p>
           </div>
         )}
       </div>
@@ -343,10 +441,8 @@ export default function UserProfilePage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#f8f6ef] px-4 py-8 text-[#373b35]">
-          <div className="mx-auto max-w-2xl rounded-3xl bg-[#fffefa] p-8 text-center text-sm text-[#85877d] shadow-sm">
-            Loading profile...
-          </div>
+        <main className="min-h-screen bg-[#f8f6ef] px-5 py-12 text-center text-sm text-[#89938b]">
+          Loading profile...
         </main>
       }
     >

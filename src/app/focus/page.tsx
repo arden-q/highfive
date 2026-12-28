@@ -20,6 +20,7 @@ function FocusTimerContent() {
   const [isRunning, setIsRunning] = useState(false);
   const [sessions, setSessions] = useState(0);
   const [proofSaved, setProofSaved] = useState(false);
+  const [tabWarning, setTabWarning] = useState(false);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -30,6 +31,7 @@ function FocusTimerContent() {
     setSecondsLeft(focusDurationMinutes * 60);
     setIsRunning(false);
     setProofSaved(false);
+    setTabWarning(false);
   }, [focusDurationMinutes, goalId]);
 
   useEffect(() => {
@@ -41,6 +43,20 @@ function FocusTimerContent() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.hidden && isRunning && mode === "focus") {
+        setIsRunning(false);
+        setTabWarning(true);
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [isRunning, mode]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -98,11 +114,13 @@ function FocusTimerContent() {
 
   function resetTimer() {
     setIsRunning(false);
+    setTabWarning(false);
     setSecondsLeft(duration);
   }
 
   function changeMode(newMode: Mode) {
     setIsRunning(false);
+    setTabWarning(false);
     setMode(newMode);
     setSecondsLeft(newMode === "focus" ? focusDurationMinutes * 60 : 5 * 60);
   }
@@ -218,6 +236,12 @@ function FocusTimerContent() {
             </div>
           </div>
 
+          {tabWarning && !isRunning && secondsLeft > 0 && (
+            <div className="mt-5 rounded-2xl bg-[#fff0ce] px-4 py-2.5 text-xs font-semibold text-[#92794e]">
+              Timer paused because you left the tab. Ready to jump back in?
+            </div>
+          )}
+
           {secondsLeft === 0 && (
             <div className="mt-5 rounded-2xl bg-white/70 p-3 text-sm font-semibold text-[#718477]">
               <p>
@@ -240,7 +264,10 @@ function FocusTimerContent() {
 
           <div className="mt-8 flex justify-center gap-3">
             <button
-              onClick={() => setIsRunning(!isRunning)}
+              onClick={() => {
+                setTabWarning(false);
+                setIsRunning(!isRunning);
+              }}
               disabled={secondsLeft === 0}
               className="min-w-32 rounded-full bg-[#718f77] px-8 py-3 font-semibold text-white transition hover:bg-[#607d66] disabled:opacity-50"
             >
