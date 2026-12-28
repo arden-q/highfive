@@ -770,7 +770,7 @@ export default function Home() {
                   {progress}%
                 </h2>
                 <p className="mt-1 text-sm text-hf-secondary">
-                  {checkedGoalIds.size} of {goals.length} goals checked in
+                  {activeCheckedCount} of {activeGoals.length} active goals checked in
                 </p>
               </div>
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-hf-surface text-hf-primary">
@@ -788,34 +788,18 @@ export default function Home() {
         </div>
 
         {/* Streak & Today's Check-ins */}
-        <section className="mb-5 grid grid-cols-2 gap-4">
-          <div className="flex items-center justify-between rounded-2xl border border-hf-border bg-hf-card px-5 py-4">
-            <div>
-              <p className="text-xs font-medium text-hf-secondary">
-                Current streak
-              </p>
-              <p className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums text-hf-text">
-                {streak}
-              </p>
-            </div>
-            <Flame className="h-5 w-5 text-hf-primary" strokeWidth={2} />
-          </div>
-
-          <div className="flex items-center justify-between rounded-2xl border border-hf-border bg-hf-card px-5 py-4">
-            <div>
-              <p className="text-xs font-medium text-hf-secondary">
-                Today&apos;s check-ins
-              </p>
-              <p className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums text-hf-text">
-                {checkedGoalIds.size}/{goals.length}
-              </p>
-            </div>
-            <CheckCircle2
-              className="h-5 w-5 text-hf-primary"
-              strokeWidth={2}
-            />
-          </div>
-        </section>
+        <section className="mb-6 grid grid-cols-2 divide-x divide-hf-border rounded-3xl border border-hf-border bg-hf-card py-4">
+              <div className="px-5 text-center">
+                <p className="text-xs font-medium text-hf-secondary">Current streak</p>
+                <p className="mt-1 text-2xl font-bold text-hf-text">{streak}d</p>
+              </div>
+              <div className="px-5 text-center">
+                <p className="text-xs font-medium text-hf-secondary">Today&apos;s check-ins</p>
+                <p className="mt-1 text-2xl font-bold text-hf-text">
+                  {activeCheckedCount}/{activeGoals.length}
+                </p>
+              </div>
+            </section>
 
         {/* Weekly Activity */}
         <section className="mb-7 rounded-3xl border border-hf-border bg-hf-card p-5">
@@ -911,37 +895,9 @@ export default function Home() {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                            <a
-                              href="/challenges"
-                              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-                            >
-                              Challenges
-                            </a>
-                            <a
-                              href="/activity"
-                              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-                            >
-                              Activity
-                            </a>
-                            <a
-                              href="/profile"
-                              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-                            >
-                              Profile
-                            </a>
-                            <a
-                              href="/settings"
-                              aria-label="Settings"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
-                            >
-                              <Settings className="h-4 w-4" />
-                            </a>
-                          </div>
-
-                          <h3 className="mt-2 text-base font-bold text-hf-text">
-                            {goal.title}
-                          </h3>
+                            <h3 className="text-base font-bold text-hf-text">
+                              {goal.title}
+                            </h3>
 
                           {goal.detail && (
                             <p className="mt-0.5 text-xs text-hf-secondary">
@@ -1092,19 +1048,15 @@ export default function Home() {
                           )}
                         </div>
 
-                        <div className="mt-4 rounded-2xl border border-hf-border bg-hf-surface p-4">
-                          <p className="text-sm font-semibold text-hf-text">
-                            {hasProof
-                              ? "✓ Proof uploaded — posted to feed"
-                              : "Proof required"}
-                          </p>
-                          <p className="mt-1 text-xs text-hf-secondary">
-                            {hasProof
-                              ? "Your competition goal is complete and shared to your feed."
-                              : "Upload a photo or video to automatically complete this goal and share it to your feed."}
-                          </p>
+                        <div className="mt-3 border-t border-hf-border pt-3">
+                                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <p className="text-xs font-semibold text-hf-text">
+                                                      {hasProof
+                                                        ? "✓ Proof uploaded — posted to feed"
+                                                        : "Proof required to complete"}
+                                                    </p>
 
-                          <label className="mt-3 inline-flex cursor-pointer rounded-full bg-hf-primary px-4 py-2 text-xs font-semibold text-white hover:bg-hf-primary-hover">
+                                                    <label className="inline-flex cursor-pointer rounded-full bg-hf-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-hf-primary-hover">
                             {busy ? "Uploading..." : "Upload photo or video"}
                             <input
                               type="file"
