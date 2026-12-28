@@ -62,12 +62,6 @@ export default function SignupPage() {
           await ensureStarterFollows(supabase, data.user.id);
         }
 
-    if (signupError) {
-      setError(signupError.message);
-      setLoading(false);
-      return;
-    }
-
     // If email confirmation is off and the user is signed in immediately:
     if (data.user && data.session) {
       const { error: profileError } = await supabase.from("profiles").upsert({
