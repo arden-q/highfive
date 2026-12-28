@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase";
+import { ensureStarterFollows } from "@/lib/autoFollow";
 
 function buildUsername(raw: string, email: string) {
   const base = (raw.trim() || email.split("@")[0] || "member")
@@ -41,15 +42,25 @@ export default function SignupPage() {
     const cleanUsername = buildUsername(username, email);
 
     const { data, error: signupError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          username: cleanUsername,
-          display_name: cleanUsername,
-        },
-      },
-    });
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              username: cleanUsername,
+              display_name: cleanUsername,
+            },
+          },
+        });
+
+        if (signupError) {
+          setError(signupError.message);
+          setLoading(false);
+          return;
+        }
+
+        if (data.user?.id) {
+          await ensureStarterFollows(supabase, data.user.id);
+        }
 
     if (signupError) {
       setError(signupError.message);
