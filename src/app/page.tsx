@@ -272,10 +272,22 @@ export default function Home() {
     return days;
   }, [today, checkinDates]);
 
+  const activeGoals = useMemo(
+    () => goals.filter((goal) => !goal.is_completed),
+    [goals]
+  );
+
+  const activeCheckedCount = useMemo(
+    () => activeGoals.filter((goal) => checkedGoalIds.has(goal.id)).length,
+    [activeGoals, checkedGoalIds]
+  );
+
   const progress =
-    goals.length > 0
-      ? Math.round((checkedGoalIds.size / goals.length) * 100)
-      : 0;
+    activeGoals.length > 0
+      ? Math.round((activeCheckedCount / activeGoals.length) * 100)
+      : goals.length > 0 && goals.every((goal) => goal.is_completed)
+        ? 100
+        : 0;
 
   function getWeeklyCheckinCount(goalId: string) {
     if (!weeklyStartDate) return 0;
