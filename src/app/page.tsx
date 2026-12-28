@@ -718,17 +718,11 @@ export default function Home() {
               Activity
             </a>
             <a
-              href="/friends"
-              className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-deep whitespace-nowrap shrink-0 hover:bg-hf-surface"
-            >
-              Friends
-            </a>
-            <a
               href="/profile"
               className="rounded-full border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
             >
               Profile
-            </a>
+            <>
             <a
               href="/settings"
               aria-label="Settings"
