@@ -688,59 +688,50 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold tracking-tight text-hf-text">
-                highfive
-              </h1>
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
-              />
-            </div>
-            <p className="mt-1 text-sm text-hf-secondary">
-              Build toward something meaningful.
-            </p>
-          </div>
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+                      highfive
+                    </h1>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+                    />
+                  </div>
+                  <p className="mt-1 text-sm text-hf-secondary">
+                    Build toward something meaningful.
+                  </p>
+                </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <a
-              href="/challenges"
-              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-            >
-              Challenges
-            </a>
-            <a
-              href="/activity"
-              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-            >
-              Activity
-            </a>
-            <a
-              href="/profile"
-              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-            >
-              Profile
-            </a>
-            <a
-              href="/settings"
-              aria-label="Settings"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
-            >
-              <Settings className="h-4 w-4" />
-            </a>
-          </div>
-        </header>
-              href="/settings"
-              aria-label="Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
-            >
-              <Settings className="h-4 w-4" />
-            </a>
-          </div>
-        </header>
-
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <a
+                    href="/challenges"
+                    className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+                  >
+                    Challenges
+                  </a>
+                  <a
+                    href="/activity"
+                    className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+                  >
+                    Activity
+                  </a>
+                  <a
+                    href="/profile"
+                    className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+                  >
+                    Profile
+                  </a>
+                  <a
+                    href="/settings"
+                    aria-label="Settings"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
+                  >
+                    <Settings className="h-4 w-4" />
+                  </a>
+                </div>
+              </header>
         {/* Focus Space & Daily Progress */}
         <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
           <a
