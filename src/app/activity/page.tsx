@@ -189,11 +189,11 @@ export default function ActivityPage() {
         )}
 
         {loading ? (
-          <div className="rounded-3xl bg-white p-8 text-center text-sm text-hf-secondary">
+          <div className="rounded-3xl bg-hf-card p-8 text-center text-sm text-hf-secondary">
             Loading activity...
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-3xl border border-hf-border bg-white p-10 text-center">
+          <div className="rounded-3xl border border-hf-border bg-hf-card p-10 text-center">
             <p className="text-3xl">✳</p>
             <h2 className="mt-3 text-base font-bold">No activity yet</h2>
             <p className="mt-1 text-sm text-hf-secondary">
@@ -213,7 +213,7 @@ export default function ActivityPage() {
               <Link
                 key={item.id}
                 href={`/profile/${item.actorId}`}
-                className="flex items-start gap-3.5 rounded-3xl border border-hf-border bg-white p-4 transition hover:border-[#d3dfd4] hover:shadow-sm"
+                className="flex items-start gap-3.5 rounded-3xl border border-hf-border bg-hf-card p-4 transition hover:border-[#d3dfd4] hover:shadow-sm"
               >
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-lg ${

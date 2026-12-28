@@ -277,11 +277,11 @@ export default function FeedPage() {
         )}
 
         {loading ? (
-          <div className="rounded-3xl bg-white p-8 text-center text-sm text-hf-secondary">
+          <div className="rounded-3xl bg-hf-card p-8 text-center text-sm text-hf-secondary">
             Loading feed...
           </div>
         ) : posts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-hf-border bg-white p-10 text-center">
+          <div className="rounded-3xl border border-dashed border-hf-border bg-hf-card p-10 text-center">
             <p className="text-3xl">✳</p>
             <h2 className="mt-3 font-bold">No wins posted yet</h2>
             <p className="mt-1 text-sm text-hf-secondary">
@@ -302,7 +302,7 @@ export default function FeedPage() {
               return (
                 <article
                   key={post.id}
-                  className="rounded-3xl border border-hf-border bg-white p-5"
+                  className="rounded-3xl border border-hf-border bg-hf-card p-5"
                 >
                   <div className="mb-3 flex items-start justify-between gap-2">
                     <Link
@@ -430,7 +430,7 @@ export default function FeedPage() {
                       className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                         reacted
                           ? "bg-hf-surface text-[#43835e]"
-                          : "bg-[#f5f4ec] text-[#777c70] hover:bg-hf-surface hover:text-hf-primary"
+                          : "bg-hf-surface text-[#777c70] hover:bg-hf-surface hover:text-hf-primary"
                       }`}
                     >
                       ✳ {count} {count === 1 ? "Highfive" : "Highfives"}

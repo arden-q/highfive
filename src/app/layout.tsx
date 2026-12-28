@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Highfive",
   description: "Progress is better together. A social goal-setting app.",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
@@ -28,8 +29,22 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-hf-bg pb-24 text-hf-text">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                if (localStorage.getItem('hf_theme') === 'light') {
+                  document.documentElement.classList.add('light');
+                }
+              } catch (_) {}
+            `,
+          }}
+        />
+      </head>
+      <body className="flex min-h-full flex-col bg-hf-bg pb-24 text-hf-text">
         {children}
         <InstallPrompt />
         <BottomNav />

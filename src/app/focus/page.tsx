@@ -172,7 +172,7 @@ function FocusTimerContent() {
               className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
                 mode === "focus"
                   ? "bg-hf-primary text-white"
-                  : "bg-white/70 text-hf-secondary"
+                  : "bg-hf-card/70 text-hf-secondary"
               }`}
             >
               Focus
@@ -183,7 +183,7 @@ function FocusTimerContent() {
               className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
                 mode === "break"
                   ? "bg-hf-primary text-white"
-                  : "bg-white/70 text-hf-secondary"
+                  : "bg-hf-card/70 text-hf-secondary"
               }`}
             >
               Break
@@ -242,7 +242,7 @@ function FocusTimerContent() {
           )}
 
           {secondsLeft === 0 && (
-            <div className="mt-5 rounded-2xl bg-white/80 p-4 text-sm font-semibold text-hf-secondary">
+            <div className="mt-5 rounded-2xl bg-hf-card/80 p-4 text-sm font-semibold text-hf-secondary">
               <p>
                 {mode === "focus"
                   ? proofSaved
@@ -283,7 +283,7 @@ function FocusTimerContent() {
 
             <button
               onClick={resetTimer}
-              className="rounded-full bg-white px-6 py-3 font-semibold text-hf-secondary transition hover:bg-[#f6f5f0]"
+              className="rounded-full bg-hf-card px-6 py-3 font-semibold text-hf-secondary transition hover:bg-[#f6f5f0]"
             >
               Reset
             </button>

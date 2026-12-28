@@ -191,7 +191,7 @@ function ChallengesContent() {
           </p>
         )}
 
-        <section className="mb-5 rounded-3xl border border-hf-border bg-white p-5">
+        <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
           <h2 className="text-base font-bold">Start a new challenge</h2>
           <div className="mt-3 flex gap-2">
             <input
@@ -210,7 +210,7 @@ function ChallengesContent() {
           </div>
         </section>
 
-        <section className="mb-6 rounded-3xl border border-hf-border bg-white p-5">
+        <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
           <h2 className="text-base font-bold">Join a friend&apos;s challenge</h2>
           <div className="mt-3 flex gap-2">
             <input
@@ -230,7 +230,7 @@ function ChallengesContent() {
         </section>
 
         {activeChallengeId && (
-          <section className="rounded-3xl border border-hf-border bg-white p-5">
+          <section className="rounded-3xl border border-hf-border bg-hf-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold">Challenge leaderboard</h2>
               <button

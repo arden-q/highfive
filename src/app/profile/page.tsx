@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Sparkles, Pencil } from "lucide-react";
 import { createClient } from "../../lib/supabase";
+import { compressImageFile } from "@/lib/compressImage";
 
 type Profile = {
   id: string;
@@ -35,6 +36,7 @@ export default function ProfilePage() {
   const [tab, setTab] = useState("Posts");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
@@ -220,6 +222,52 @@ export default function ProfilePage() {
     setReactions((current) =>
       current.filter((reaction) => reaction.post_id !== postId)
     );
+  }
+
+  async function uploadAvatar(file: File) {
+    if (!profile) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Please select an image file.");
+      return;
+    }
+
+    setUploadingAvatar(true);
+    setError("");
+    setMessage("");
+
+    const compressed = await compressImageFile(file, 512, 0.85);
+    const ext = compressed.name.split(".").pop() || "jpg";
+    const filePath = `${profile.id}/avatar-${Date.now()}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, compressed, { upsert: true });
+
+    if (uploadError) {
+      setError(uploadError.message);
+      setUploadingAvatar(false);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage
+      .from("avatars")
+      .getPublicUrl(filePath);
+
+    const publicUrl = urlData.publicUrl;
+
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ avatar_url: publicUrl })
+      .eq("id", profile.id);
+
+    if (updateError) {
+      setError(updateError.message);
+    } else {
+      setProfile((prev) => (prev ? { ...prev, avatar_url: publicUrl } : prev));
+      setMessage("Profile picture updated!");
+    }
+
+    setUploadingAvatar(false);
   }
 
   async function handleLogout() {
@@ -543,6 +591,30 @@ export default function ProfilePage() {
                 >
                   ×
                 </button>
+              </div>
+
+              <div style={{ marginBottom: "20px" }}>
+                <label style={labelStyle}>Profile Picture</label>
+                <label
+                  style={{
+                    ...editButtonStyle,
+                    display: "inline-flex",
+                    opacity: uploadingAvatar ? 0.6 : 1,
+                  }}
+                >
+                  {uploadingAvatar ? "Uploading..." : "Upload new photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    style={{ display: "none" }}
+                    disabled={uploadingAvatar}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) uploadAvatar(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
               </div>
 
               <label style={labelStyle}>Display Name</label>

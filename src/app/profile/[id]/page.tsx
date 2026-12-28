@@ -377,7 +377,7 @@ function UserProfileContent() {
                           href={proof.signedUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-[var(--hf-primary)]"
+                          className="rounded-xl bg-hf-card px-3 py-2 text-xs font-bold text-[var(--hf-primary)]"
                         >
                           📸 Open HEIC proof →
                         </a>

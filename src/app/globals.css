@@ -1,6 +1,26 @@
 @import "tailwindcss";
 
 :root {
+  /* Dark Navy Theme (DEFAULT) */
+  --hf-bg: #060b14;
+  --hf-card: #0e192b;
+  --hf-surface: #152640;
+  --hf-surface-hover: #24456d;
+  --hf-primary: #55a5ff;
+  --hf-primary-hover: #3d93f5;
+  --hf-deep: #c5e1ff;
+  --hf-text: #f3f8ff;
+  --hf-text-secondary: #a7b9ce;
+  --hf-border: rgba(255, 255, 255, 0.08);
+  --hf-nav-bg: rgba(18, 35, 59, 0.92);
+  --hf-muted-icon: #a7b9ce;
+  --hf-active-bg: #1b3555;
+  --hf-danger: #f87171;
+  --hf-danger-bg: rgba(220, 38, 38, 0.16);
+}
+
+.light {
+  /* Crisp Light Blue Theme */
   --hf-bg: #f2f8ff;
   --hf-card: #ffffff;
   --hf-surface: #e1f0ff;
@@ -14,37 +34,8 @@
   --hf-nav-bg: rgba(255, 255, 255, 0.92);
   --hf-muted-icon: #718399;
   --hf-active-bg: #e1f0ff;
-}
-
-@theme inline {
-  --color-hf-bg: var(--hf-bg);
-  --color-hf-card: var(--hf-card);
-  --color-hf-surface: var(--hf-surface);
-  --color-hf-surface-hover: var(--hf-surface-hover);
-  --color-hf-primary: var(--hf-primary);
-  --color-hf-primary-hover: var(--hf-primary-hover);
-  --color-hf-deep: var(--hf-deep);
-  --color-hf-text: var(--hf-text);
-  --color-hf-secondary: var(--hf-text-secondary);
-  --color-hf-border: var(--hf-border);
-}
-
-.dark {
-  --hf-bg: #0b1424;
-  --hf-card: #12233b;
-  --hf-surface: #1b3555;
-  --hf-surface-hover: #28517d;
-  --hf-primary: #55a5ff;
-  --hf-primary-hover: #3d93f5;
-  --hf-deep: #c5e1ff;
-  --hf-text: #f3f8ff;
-  --hf-text-secondary: #a7b9ce;
-  --hf-border: #28517d;
-  --hf-nav-bg: rgba(18, 35, 59, 0.92);
-  --hf-muted-icon: #a7b9ce;
-  --hf-active-bg: #1b3555;
-  --hf-danger: #f87171;
-  --hf-danger-bg: rgba(220, 38, 38, 0.14);
+  --hf-danger: #dc2626;
+  --hf-danger-bg: #fef2f2;
 }
 
 @theme inline {
