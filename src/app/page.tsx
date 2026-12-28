@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Timer,
   TrendingUp,
-  Flame,
-  CheckCircle2,
   Plus,
   Settings,
 } from "lucide-react";
@@ -700,50 +698,51 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h1 className="text-3xl font-bold tracking-tight text-hf-text">
-                      highfive
-                    </h1>
-                    <span
-                      aria-hidden="true"
-                      className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
-                    />
-                  </div>
-                  <p className="mt-1 text-sm text-hf-secondary">
-                    Build toward something meaningful.
-                  </p>
-                </div>
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+                highfive
+              </h1>
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+              />
+            </div>
+            <p className="mt-1 text-sm text-hf-secondary">
+              Build toward something meaningful.
+            </p>
+          </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <a
-                    href="/challenges"
-                    className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-                  >
-                    Challenges
-                  </a>
-                  <a
-                    href="/activity"
-                    className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-                  >
-                    Activity
-                  </a>
-                  <a
-                    href="/profile"
-                    className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-                  >
-                    Profile
-                  </a>
-                  <a
-                    href="/settings"
-                    aria-label="Settings"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
-                  >
-                    <Settings className="h-4 w-4" />
-                  </a>
-                </div>
-              </header>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <a
+              href="/challenges"
+              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+            >
+              Challenges
+            </a>
+            <a
+              href="/activity"
+              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+            >
+              Activity
+            </a>
+            <a
+              href="/profile"
+              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
+            >
+              Profile
+            </a>
+            <a
+              href="/settings"
+              aria-label="Settings"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
+            >
+              <Settings className="h-4 w-4" />
+            </a>
+          </div>
+        </header>
+
         {/* Focus Space & Daily Progress */}
         <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
           <a
@@ -770,7 +769,8 @@ export default function Home() {
                   {progress}%
                 </h2>
                 <p className="mt-1 text-sm text-hf-secondary">
-                  {activeCheckedCount} of {activeGoals.length} active goals checked in
+                  {activeCheckedCount} of {activeGoals.length} active goals
+                  checked in
                 </p>
               </div>
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-hf-surface text-hf-primary">
@@ -789,17 +789,21 @@ export default function Home() {
 
         {/* Streak & Today's Check-ins */}
         <section className="mb-6 grid grid-cols-2 divide-x divide-hf-border rounded-3xl border border-hf-border bg-hf-card py-4">
-              <div className="px-5 text-center">
-                <p className="text-xs font-medium text-hf-secondary">Current streak</p>
-                <p className="mt-1 text-2xl font-bold text-hf-text">{streak}d</p>
-              </div>
-              <div className="px-5 text-center">
-                <p className="text-xs font-medium text-hf-secondary">Today&apos;s check-ins</p>
-                <p className="mt-1 text-2xl font-bold text-hf-text">
-                  {activeCheckedCount}/{activeGoals.length}
-                </p>
-              </div>
-            </section>
+          <div className="px-5 text-center">
+            <p className="text-xs font-medium text-hf-secondary">
+              Current streak
+            </p>
+            <p className="mt-1 text-2xl font-bold text-hf-text">{streak}d</p>
+          </div>
+          <div className="px-5 text-center">
+            <p className="text-xs font-medium text-hf-secondary">
+              Today&apos;s check-ins
+            </p>
+            <p className="mt-1 text-2xl font-bold text-hf-text">
+              {activeCheckedCount}/{activeGoals.length}
+            </p>
+          </div>
+        </section>
 
         {/* Weekly Activity */}
         <section className="mb-7 rounded-3xl border border-hf-border bg-hf-card p-5">
@@ -885,7 +889,6 @@ export default function Home() {
                     (m) => m.status !== "completed"
                   );
                   const unitLabel = getMeasurementUnit(goal.measurement_type);
-                  const weeklyCount = getWeeklyCheckinCount(goal.id);
 
                   return (
                     <article
@@ -893,70 +896,86 @@ export default function Home() {
                       onClick={() => setSelectedGoalId(goal.id)}
                       className="cursor-pointer rounded-3xl border border-hf-border bg-hf-card p-5 transition-all duration-200 hover:bg-hf-surface/50 active:scale-[0.99]"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                            <h3 className="text-base font-bold text-hf-text">
-                              {goal.title}
-                            </h3>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-primary">
+                            {goal.category || "Personal"}
+                          </span>
 
-                          {goal.detail && (
-                            <p className="mt-0.5 text-xs text-hf-secondary">
-                              {goal.detail}
-                            </p>
+                          {goal.is_completed && (
+                            <span className="rounded-full bg-hf-primary/15 px-3 py-1 text-xs font-semibold text-hf-primary">
+                              Completed
+                            </span>
                           )}
 
-                          {goalMilestones.length > 0 ? (
-                            <div className="mt-3">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="font-semibold text-hf-deep">
-                                  {completedCount}/{goalMilestones.length}{" "}
-                                  {unitLabel}
-                                </span>
-                              </div>
-
-                              <div className="mt-2 flex gap-1.5">
-                                {goalMilestones.map((m) => (
-                                  <div
-                                    key={m.id}
-                                    title={m.title}
-                                    className={`h-2 flex-1 rounded-full transition-all duration-500 ease-out ${
-                                      m.status === "completed"
-                                        ? "bg-hf-primary"
-                                        : m.status === "in_progress"
-                                          ? "bg-hf-deep/70"
-                                          : "bg-hf-surface"
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-
-                              {(nextMilestone || goal.next_action) && (
-                                <div className="mt-3 flex flex-col gap-0.5 text-xs text-hf-secondary">
-                                  {nextMilestone && (
-                                    <p>
-                                      <span className="font-semibold text-hf-text">
-                                        Next milestone:
-                                      </span>{" "}
-                                      {nextMilestone.title}
-                                    </p>
-                                  )}
-                                  {goal.next_action && (
-                                    <p>
-                                      <span className="font-semibold text-hf-text">
-                                        Next action:
-                                      </span>{" "}
-                                      {goal.next_action}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="mt-2 text-xs text-hf-secondary">
-                              Tap to add milestones and track your progress →
-                            </p>
+                          {deadlineBadge && (
+                            <span
+                              className={`rounded-full px-3 py-1 text-xs font-semibold ${deadlineBadge.className}`}
+                            >
+                              {deadlineBadge.label}
+                            </span>
                           )}
                         </div>
+
+                        <h3 className="mt-2 text-base font-bold text-hf-text">
+                          {goal.title}
+                        </h3>
+
+                        {goal.detail && (
+                          <p className="mt-1 text-sm text-hf-secondary">
+                            {goal.detail}
+                          </p>
+                        )}
+
+                        {goalMilestones.length > 0 ? (
+                          <div className="mt-3">
+                            <span className="text-xs font-semibold text-hf-deep">
+                              {completedCount}/{goalMilestones.length}{" "}
+                              {unitLabel}
+                            </span>
+
+                            <div className="mt-2 flex gap-1.5">
+                              {goalMilestones.map((m) => (
+                                <div
+                                  key={m.id}
+                                  title={m.title}
+                                  className={`h-2 flex-1 rounded-full transition-all duration-500 ease-out ${
+                                    m.status === "completed"
+                                      ? "bg-hf-primary"
+                                      : m.status === "in_progress"
+                                        ? "bg-hf-deep/70"
+                                        : "bg-hf-surface"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+
+                            {(nextMilestone || goal.next_action) && (
+                              <div className="mt-3 flex flex-col gap-0.5 text-xs text-hf-secondary">
+                                {nextMilestone && (
+                                  <p>
+                                    <span className="font-semibold text-hf-text">
+                                      Next milestone:
+                                    </span>{" "}
+                                    {nextMilestone.title}
+                                  </p>
+                                )}
+                                {goal.next_action && (
+                                  <p>
+                                    <span className="font-semibold text-hf-text">
+                                      Next action:
+                                    </span>{" "}
+                                    {goal.next_action}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-xs text-hf-secondary">
+                            Tap to add milestones and track your progress →
+                          </p>
+                        )}
                       </div>
 
                       <div
@@ -1048,16 +1067,15 @@ export default function Home() {
                           )}
                         </div>
 
-                        <div className="mt-3 border-t border-hf-border pt-3">
-                                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <p className="text-xs font-semibold text-hf-text">
-                                                      {hasProof
-                                                        ? "✓ Proof uploaded — posted to feed"
-                                                        : "Proof required to complete"}
-                                                    </p>
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hf-border pt-3 text-xs">
+                          <span className="font-medium text-hf-secondary">
+                            {hasProof
+                              ? "✓ Proof uploaded — shared to feed"
+                              : "Upload photo or video to complete and post"}
+                          </span>
 
-                                                    <label className="inline-flex cursor-pointer rounded-full bg-hf-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-hf-primary-hover">
-                            {busy ? "Uploading..." : "Upload photo or video"}
+                          <label className="inline-flex cursor-pointer rounded-full bg-hf-primary px-4 py-1.5 font-semibold text-white hover:bg-hf-primary-hover">
+                            {busy ? "Uploading..." : "Upload proof"}
                             <input
                               type="file"
                               accept="image/*,video/*"
@@ -1070,50 +1088,50 @@ export default function Home() {
                               }}
                             />
                           </label>
+                        </div>
 
-                          {goalProofs.map((proof) => (
-                            <div key={proof.id} className="mt-3">
-                              {proof.signedUrl ? (
-                                proof.media_type === "image" ? (
-                                  proof.storage_path
-                                    .toLowerCase()
-                                    .endsWith(".heic") ? (
-                                    <a
-                                      href={proof.signedUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="inline-flex items-center gap-2 rounded-xl border border-hf-border bg-hf-card px-3 py-2 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
-                                    >
-                                      Open HEIC proof →
-                                    </a>
-                                  ) : (
-                                    <a
-                                      href={proof.signedUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      <img
-                                        src={proof.signedUrl}
-                                        alt="Uploaded goal proof"
-                                        className="max-h-64 rounded-xl object-contain"
-                                      />
-                                    </a>
-                                  )
+                        {goalProofs.map((proof) => (
+                          <div key={proof.id} className="mt-3">
+                            {proof.signedUrl ? (
+                              proof.media_type === "image" ? (
+                                proof.storage_path
+                                  .toLowerCase()
+                                  .endsWith(".heic") ? (
+                                  <a
+                                    href={proof.signedUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-2 rounded-xl border border-hf-border bg-hf-surface px-3 py-2 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
+                                  >
+                                    Open HEIC proof →
+                                  </a>
                                 ) : (
-                                  <video
-                                    src={proof.signedUrl}
-                                    controls
-                                    className="max-h-64 w-full rounded-xl"
-                                  />
+                                  <a
+                                    href={proof.signedUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    <img
+                                      src={proof.signedUrl}
+                                      alt="Uploaded goal proof"
+                                      className="max-h-64 rounded-xl object-contain"
+                                    />
+                                  </a>
                                 )
                               ) : (
-                                <p className="text-xs text-hf-secondary">
-                                  Proof uploaded. Preview unavailable.
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                                <video
+                                  src={proof.signedUrl}
+                                  controls
+                                  className="max-h-64 w-full rounded-xl"
+                                />
+                              )
+                            ) : (
+                              <p className="text-xs text-hf-secondary">
+                                Proof uploaded. Preview unavailable.
+                              </p>
+                            )}
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </article>
