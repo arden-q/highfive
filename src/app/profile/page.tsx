@@ -26,15 +26,26 @@ type Reaction = {
   user_id: string;
 };
 
+type ProofItem = {
+  id: string;
+  goal_id: string;
+  goal_title: string;
+  storage_path: string;
+  media_type: "image" | "video";
+  signedUrl: string;
+};
+
 export default function ProfilePage() {
   const supabase = useMemo(() => createClient(), []);
-
+  const [galleryIndexByGoal, setGalleryIndexByGoal] = useState<
+    Record<string, number>
+  >({});
   const [profile, setProfile] = useState<Profile | null>(null);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<"Posts" | "About">("Posts");
+  const [tab, setTab] = useState<"Posts" | "Wins" | "About">("Posts");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -44,6 +55,7 @@ export default function ProfilePage() {
   const [followingCount, setFollowingCount] = useState(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [proofs, setProofs] = useState<ProofItem[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -67,30 +79,46 @@ export default function ProfilePage() {
 
       setLoggedIn(true);
 
-      const [profileResult, followersResult, followingResult, postsResult] =
-        await Promise.all([
-          supabase
-            .from("profiles")
-            .select("id, username, display_name, bio, avatar_url")
-            .eq("id", user.id)
-            .maybeSingle(),
+      const [
+        profileResult,
+        followersResult,
+        followingResult,
+        postsResult,
+        goalsResult,
+        proofsResult,
+      ] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, username, display_name, bio, avatar_url")
+          .eq("id", user.id)
+          .maybeSingle(),
 
-          supabase
-            .from("follows")
-            .select("id", { count: "exact", head: true })
-            .eq("following_id", user.id),
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("following_id", user.id),
 
-          supabase
-            .from("follows")
-            .select("id", { count: "exact", head: true })
-            .eq("follower_id", user.id),
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("follower_id", user.id),
 
-          supabase
-            .from("feed_posts")
-            .select("id, user_id, content, created_at")
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false }),
-        ]);
+        supabase
+          .from("feed_posts")
+          .select("id, user_id, content, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+
+        supabase
+          .from("goals")
+          .select("id, title")
+          .eq("user_id", user.id),
+
+        supabase
+          .from("goal_proofs")
+          .select("id, goal_id, storage_path, media_type")
+          .eq("user_id", user.id),
+      ]);
 
       if (!active) return;
 
@@ -130,6 +158,32 @@ export default function ProfilePage() {
         } else {
           setReactions([]);
         }
+      }
+
+      if (!proofsResult.error && proofsResult.data) {
+        const goalTitleMap = new Map<string, string>();
+        for (const g of goalsResult.data || []) {
+          goalTitleMap.set(g.id, g.title);
+        }
+
+        const loadedProofs = await Promise.all(
+          proofsResult.data.map(async (p) => {
+            const { data } = await supabase.storage
+              .from("goal-proofs")
+              .createSignedUrl(p.storage_path, 3600);
+
+            return {
+              id: p.id,
+              goal_id: p.goal_id,
+              goal_title: goalTitleMap.get(p.goal_id) || "Completed goal",
+              storage_path: p.storage_path,
+              media_type: p.media_type as "image" | "video",
+              signedUrl: data?.signedUrl || "",
+            };
+          })
+        );
+
+        if (active) setProofs(loadedProofs);
       }
 
       if (profileResult.error) {
@@ -291,6 +345,14 @@ export default function ProfilePage() {
   }
 
   const displayName = profile.display_name || "Highfive member";
+  const proofsByGoal = proofs.reduce<Record<string, ProofItem[]>>(
+    (acc, item) => {
+      if (!acc[item.goal_id]) acc[item.goal_id] = [];
+      acc[item.goal_id].push(item);
+      return acc;
+    },
+    {}
+  );
 
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
@@ -332,7 +394,8 @@ export default function ProfilePage() {
                 @{profile.username || "username"}
               </p>
               <p className="mt-2 text-sm text-hf-secondary">
-                {profile.bio || "Add a short bio to tell friends what you're working on."}
+                {profile.bio ||
+                  "Add a short bio to tell friends what you're working on."}
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -368,7 +431,7 @@ export default function ProfilePage() {
             </p>
           )}
 
-          {/* Stats (Followers/Following link to /friends) */}
+          {/* Stats */}
           <section className="mb-6 flex items-center justify-around rounded-2xl border border-hf-border bg-hf-surface py-4">
             <div className="flex-1 text-center">
               <p className="text-xl font-bold text-hf-primary">{posts.length}</p>
@@ -398,7 +461,7 @@ export default function ProfilePage() {
 
           {/* Tabs */}
           <div className="flex gap-6 border-b border-hf-border">
-            {(["Posts", "About"] as const).map((item) => (
+            {(["Posts", "Wins", "About"] as const).map((item) => (
               <button
                 key={item}
                 type="button"
@@ -409,7 +472,7 @@ export default function ProfilePage() {
                     : "border-transparent text-hf-secondary"
                 }`}
               >
-                {item}
+                {item === "Wins" ? `Wins (${proofs.length})` : item}
               </button>
             ))}
           </div>
@@ -463,6 +526,122 @@ export default function ProfilePage() {
                         </span>
                       </div>
                     </article>
+                  );
+                })}
+              </div>
+            )
+          ) : tab === "Wins" ? (
+            Object.keys(proofsByGoal).length === 0 ? (
+              <div className="py-10 text-center">
+                <p className="text-sm text-hf-secondary">
+                  Uploaded goal proofs will appear here as a progress gallery.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                {Object.entries(proofsByGoal).map(([goalId, items]) => {
+                  const activeIdx = Math.min(
+                    galleryIndexByGoal[goalId] || 0,
+                    Math.max(0, items.length - 1)
+                  );
+                  const goalTitle = items[0]?.goal_title || "Completed goal";
+
+                  return (
+                    <div
+                      key={goalId}
+                      className="rounded-2xl border border-hf-border bg-hf-surface p-4"
+                    >
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-hf-text">
+                            {goalTitle}
+                          </p>
+                          <p className="text-xs text-hf-secondary">
+                            Proof {activeIdx + 1} of {items.length}
+                          </p>
+                        </div>
+
+                        {items.length > 1 && (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setGalleryIndexByGoal((prev) => ({
+                                  ...prev,
+                                  [goalId]: Math.max(0, activeIdx - 1),
+                                }))
+                              }
+                              disabled={activeIdx === 0}
+                              className="rounded-full bg-hf-card px-3 py-1 text-xs font-semibold text-hf-text hover:bg-hf-surface-hover disabled:opacity-40"
+                            >
+                              Prev
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setGalleryIndexByGoal((prev) => ({
+                                  ...prev,
+                                  [goalId]: Math.min(
+                                    items.length - 1,
+                                    activeIdx + 1
+                                  ),
+                                }))
+                              }
+                              disabled={activeIdx === items.length - 1}
+                              className="rounded-full bg-hf-card px-3 py-1 text-xs font-semibold text-hf-text hover:bg-hf-surface-hover disabled:opacity-40"
+                            >
+                              Next
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+                        {items.map((proof, idx) => (
+                          <div
+                            key={proof.id}
+                            onClick={() =>
+                              setGalleryIndexByGoal((prev) => ({
+                                ...prev,
+                                [goalId]: idx,
+                              }))
+                            }
+                            className="w-full shrink-0 snap-center"
+                          >
+                            {proof.signedUrl ? (
+                              proof.media_type === "video" ? (
+                                <video
+                                  src={proof.signedUrl}
+                                  controls
+                                  className="max-h-72 w-full rounded-xl object-cover"
+                                />
+                              ) : proof.storage_path
+                                  .toLowerCase()
+                                  .endsWith(".heic") ? (
+                                <a
+                                  href={proof.signedUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-2 rounded-xl border border-hf-border bg-hf-card px-3.5 py-2 text-xs font-semibold text-hf-primary"
+                                >
+                                  Open HEIC proof →
+                                </a>
+                              ) : (
+                                <img
+                                  src={proof.signedUrl}
+                                  alt={`${goalTitle} proof ${idx + 1}`}
+                                  className="max-h-72 w-full rounded-xl object-cover"
+                                />
+                              )
+                            ) : (
+                              <p className="text-xs text-hf-secondary">
+                                Proof uploaded. Preview unavailable.
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
