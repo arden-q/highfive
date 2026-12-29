@@ -521,4 +521,3 @@ export default function GoalWizard({
     </div>
   );
 }
-```[cite: 8]
