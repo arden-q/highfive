@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase";
-import HighfiveLogo from "@/components/HighfiveLogo";
 
 type Mode = "focus" | "break";
 
@@ -189,7 +188,15 @@ function FocusTimerContent() {
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-xl">
         <header className="mb-8 flex items-center justify-between gap-4">
-          <HighfiveLogo size={24} />
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+              Focus
+            </h1>
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+            />
+          </div>
         </header>
 
         <section className="rounded-3xl border border-hf-border bg-hf-card p-7 text-center sm:p-10">
@@ -200,11 +207,10 @@ function FocusTimerContent() {
                 key={min}
                 type="button"
                 onClick={() => applyCustomMinutes(min)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  mode === "focus" && customMinutes === min
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${mode === "focus" && customMinutes === min
                     ? "bg-hf-primary text-white"
                     : "bg-hf-surface text-hf-secondary hover:text-hf-text"
-                }`}
+                  }`}
               >
                 {min}m
               </button>
@@ -228,11 +234,10 @@ function FocusTimerContent() {
             <button
               type="button"
               onClick={() => changeMode("focus")}
-              className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
-                mode === "focus"
+              className={`rounded-full px-5 py-2 text-sm font-semibold transition ${mode === "focus"
                   ? "bg-hf-primary text-white"
                   : "bg-hf-surface text-hf-secondary hover:text-hf-text"
-              }`}
+                }`}
             >
               Focus
             </button>
@@ -240,11 +245,10 @@ function FocusTimerContent() {
             <button
               type="button"
               onClick={() => changeMode("break")}
-              className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
-                mode === "break"
+              className={`rounded-full px-5 py-2 text-sm font-semibold transition ${mode === "break"
                   ? "bg-hf-primary text-white"
                   : "bg-hf-surface text-hf-secondary hover:text-hf-text"
-              }`}
+                }`}
             >
               Break
             </button>
