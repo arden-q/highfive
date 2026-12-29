@@ -559,7 +559,7 @@ export default function FeedPage() {
                                 </a>
                               ) : (
                                 <p className="rounded-xl bg-hf-surface px-3 py-2 text-xs text-hf-secondary">
-                                  Could not render HEIC inline in this browser.
+                                  Could not render HEIC in this browser.
                                 </p>
                               )
                             ) : (
@@ -575,7 +575,7 @@ export default function FeedPage() {
                               rel="noreferrer"
                               className="inline-block text-xs font-semibold text-hf-primary hover:underline"
                             >
-                              {isHeic ? "Open original HEIC proof →" : "Open full proof →"}
+                              {isHeic ? "Open original HEIC →" : "Open full proof →"}
                             </a>
                           </div>
                         );

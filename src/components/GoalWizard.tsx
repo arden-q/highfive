@@ -119,7 +119,7 @@ export default function GoalWizard({
   const progressPercent = ((step + 1) / STEP_LABELS.length) * 100;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-hf-bg text-hf-text sm:items-center sm:justify-center sm:bg-black/60 sm:p-4 sm:backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[100] flex h-dvh w-screen flex-col bg-hf-bg text-hf-text sm:items-center sm:justify-center sm:bg-black/60 sm:p-4 sm:backdrop-blur-[2px]">
       <div className="flex h-full min-h-0 w-full flex-col bg-hf-bg sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-hf-border sm:bg-hf-card sm:shadow-xl">
         {/* Top bar + Progress indicator */}
         <div className="shrink-0 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 sm:px-7 sm:pt-6">
