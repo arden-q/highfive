@@ -4,6 +4,7 @@ import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import BottomNav from "@/components/BottomNav";
 import InstallPrompt from "@/components/InstallPrompt";
+import type { Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "Highfive",
@@ -14,7 +15,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({
