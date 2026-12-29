@@ -7,6 +7,7 @@ import { House, Newspaper, Timer, Users, UserRound } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/feed", label: "Feed", icon: Newspaper },
+  { href: "/goals", label: "Goals", icon: House },
   { href: "/focus", label: "Focus", icon: Timer },
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/profile", label: "Profile", icon: UserRound },
