@@ -20,6 +20,7 @@ import {
   Proof,
   getMeasurementUnit,
 } from "@/types/goals";
+import HighfiveLogo from "@/components/HighfiveLogo";
 
 function getLocalDate(date: Date) {
   const year = date.getFullYear();
@@ -730,6 +731,16 @@ export default function Home() {
               Build toward something meaningful.
             </p>
           </div>
+
+          <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <HighfiveLogo size={24} />
+              <p className="mt-1 text-sm text-hf-secondary">
+                Build toward something meaningful.
+              </p>
+            </div>
+            {/* ...your existing header buttons/links... */}
+          </header>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <a
