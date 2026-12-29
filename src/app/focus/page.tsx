@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase";
-import PageHeader from "@/components/PageHeader";
+import HighfiveLogo from "@/components/HighfiveLogo";
 
 type Mode = "focus" | "break";
 
@@ -188,17 +188,11 @@ function FocusTimerContent() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-xl">
-        <header className="mb-10 flex items-center justify-between gap-4">
-          <span className="inline-flex items-center gap-2 text-xl font-bold text-hf-text">
-            highfive
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
-            />
-          </span>
+        <header className="mb-8 flex items-center justify-between gap-4">
+          <HighfiveLogo size={24} />
         </header>
 
-        <section className="mt-8 rounded-3xl border border-hf-border bg-hf-card p-7 text-center sm:p-10">
+        <section className="rounded-3xl border border-hf-border bg-hf-card p-7 text-center sm:p-10">
           {/* Custom duration selector */}
           <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
             {[10, 15, 25, 45, 60].map((min) => (
@@ -318,7 +312,7 @@ function FocusTimerContent() {
               {mode === "focus" && (
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
                   <a
-                    href="/"
+                    href="/goals"
                     className="rounded-full bg-hf-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-hf-primary-hover"
                   >
                     Back to goals →

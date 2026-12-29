@@ -14,20 +14,22 @@ type PageHeaderProps = {
 export default function PageHeader({
   title,
   subtitle,
-  backHref = "/",
-  backLabel = "Dashboard",
+  backHref,
+  backLabel = "Back",
   rightSlot,
 }: PageHeaderProps) {
   return (
     <header className="mb-8 flex items-start justify-between gap-4">
       <div>
-        <Link
-          href={backHref}
-          className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-hf-secondary whitespace-nowrap shrink-0 hover:text-hf-text"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{backLabel}</span>
-        </Link>
+        {backHref && (
+          <Link
+            href={backHref}
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-hf-secondary whitespace-nowrap shrink-0 hover:text-hf-text"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{backLabel}</span>
+          </Link>
+        )}
 
         <div className="flex items-center gap-2">
           <h1 className="text-3xl font-bold tracking-tight text-hf-text">
