@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 
 type Profile = {
@@ -20,6 +19,7 @@ type Proof = {
   storage_path: string;
   media_type: "image" | "video";
   signedUrl: string;
+  convertedUrl?: string | null;
 };
 
 type FeedPost = {
@@ -37,102 +37,66 @@ type Reaction = {
   user_id: string;
 };
 
-function HeicProofImage({
-  signedUrl,
-  alt,
-}: {
-  signedUrl: string;
-  alt: string;
-}) {
-  const [renderedSrc, setRenderedSrc] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    let objectUrlToRevoke: string | null = null;
-
-    async function convertHeic() {
-      try {
-        const res = await fetch(signedUrl);
-        if (!res.ok) throw new Error("Failed to fetch HEIC");
-        const blob = await res.blob();
-
-        const heic2anyModule = await import("heic2any");
-        const convert = heic2anyModule.default;
-        const converted = await convert({
-          blob,
-          toType: "image/jpeg",
-          quality: 0.85,
-        });
-
-        const resultBlob = Array.isArray(converted) ? converted[0] : converted;
-        if (!resultBlob) throw new Error("Empty converted blob");
-
-        const url = URL.createObjectURL(resultBlob);
-        objectUrlToRevoke = url;
-        if (active) {
-          setRenderedSrc(url);
-        }
-      } catch {
-        if (active) {
-          setFailed(true);
-        }
-      }
-    }
-
-    convertHeic();
-
-    return () => {
-      active = false;
-      if (objectUrlToRevoke) {
-        URL.revokeObjectURL(objectUrlToRevoke);
-      }
-    };
-  }, [signedUrl]);
-
-  if (failed) {
-    return (
-      <a
-        href={signedUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-2 rounded-xl bg-hf-surface px-4 py-2.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
-      >
-        Open HEIC image →
-      </a>
-    );
-  }
-
-  if (!renderedSrc) {
-    return (
-      <div className="flex h-48 w-full items-center justify-center rounded-2xl bg-hf-surface text-xs text-hf-secondary">
-        Rendering HEIC...
-      </div>
-    );
-  }
-
-  return (
-    <a href={signedUrl} target="_blank" rel="noreferrer">
-      <img
-        src={renderedSrc}
-        alt={alt}
-        className="max-h-96 w-full rounded-2xl bg-hf-surface object-cover"
-      />
-    </a>
-  );
-}
+type CommentRow = {
+  id: string;
+  post_id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  profile?: Profile;
+};
 
 export default function FeedPage() {
   const supabase = useMemo(() => createClient(), []);
   const [userId, setUserId] = useState<string | null>(null);
+  const [currentUserProfile, setCurrentUserProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [comments, setComments] = useState<CommentRow[]>([]);
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [submittingCommentPostId, setSubmittingCommentPostId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const objectUrlsRef = useRef<string[]>([]);
+
+  function cleanupObjectUrls() {
+    for (const url of objectUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    objectUrlsRef.current = [];
+  }
+
+  useEffect(() => {
+    return () => {
+      cleanupObjectUrls();
+    };
+  }, []);
+
+  async function convertHeicToJpegUrl(signedUrl: string): Promise<string | null> {
+    try {
+      const response = await fetch(signedUrl);
+      if (!response.ok) return null;
+      const originalBlob = await response.blob();
+      const { default: heic2any } = await import("heic2any");
+      const converted = await heic2any({
+        blob: originalBlob,
+        toType: "image/jpeg",
+        quality: 0.85,
+      });
+      const resultBlob = Array.isArray(converted) ? converted[0] : converted;
+      if (!resultBlob) return null;
+      const objectUrl = URL.createObjectURL(resultBlob);
+      objectUrlsRef.current.push(objectUrl);
+      return objectUrl;
+    } catch {
+      return null;
+    }
+  }
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
     setError("");
+    cleanupObjectUrls();
 
     const {
       data: { user },
@@ -148,14 +112,8 @@ export default function FeedPage() {
     setUserId(user.id);
 
     const [followRes, blockRes] = await Promise.all([
-      supabase
-        .from("follows")
-        .select("following_id")
-        .eq("follower_id", user.id),
-      supabase
-        .from("blocked_users")
-        .select("blocked_id")
-        .eq("blocker_id", user.id),
+      supabase.from("follows").select("following_id").eq("follower_id", user.id),
+      supabase.from("blocked_users").select("blocked_id").eq("blocker_id", user.id),
     ]);
 
     if (followRes.error) setError(followRes.error.message);
@@ -169,6 +127,7 @@ export default function FeedPage() {
     if (allowedUserIds.length === 0) {
       setPosts([]);
       setReactions([]);
+      setComments([]);
       setLoading(false);
       return;
     }
@@ -187,21 +146,12 @@ export default function FeedPage() {
     }
 
     const rawPosts = postRows || [];
-    const authorIds = [...new Set(rawPosts.map((p) => p.user_id))];
     const goalIds = rawPosts
       .map((p) => p.goal_id)
       .filter((id): id is string => Boolean(id));
     const postIds = rawPosts.map((p) => p.id);
 
-    const [profilesRes, proofsRes, reactionsRes] = await Promise.all([
-      authorIds.length > 0
-        ? supabase
-            .from("profiles")
-            .select(
-              "id, display_name, username, avatar_url, focusing_until, focusing_label"
-            )
-            .in("id", authorIds)
-        : Promise.resolve({ data: [] }),
+    const [proofsRes, reactionsRes, commentsRes] = await Promise.all([
       goalIds.length > 0
         ? supabase
             .from("goal_proofs")
@@ -214,22 +164,55 @@ export default function FeedPage() {
             .select("post_id, user_id")
             .in("post_id", postIds)
         : Promise.resolve({ data: [] }),
+      postIds.length > 0
+        ? supabase
+            .from("post_comments")
+            .select("id, post_id, user_id, content, created_at")
+            .in("post_id", postIds)
+            .order("created_at", { ascending: true })
+        : Promise.resolve({ data: [] }),
     ]);
+
+    const rawComments = (commentsRes.data || []) as CommentRow[];
+    const allProfileIds = [
+      ...new Set([
+        user.id,
+        ...rawPosts.map((p) => p.user_id),
+        ...rawComments.map((c) => c.user_id),
+      ]),
+    ];
+
+    const profilesRes =
+      allProfileIds.length > 0
+        ? await supabase
+            .from("profiles")
+            .select("id, display_name, username, avatar_url, focusing_until, focusing_label")
+            .in("id", allProfileIds)
+        : { data: [] };
 
     const profileMap: Record<string, Profile> = {};
     for (const p of (profilesRes.data || []) as Profile[]) {
       profileMap[p.id] = p;
     }
+    setCurrentUserProfile(profileMap[user.id] || null);
 
     const signedProofs: Proof[] = await Promise.all(
       (proofsRes.data || []).map(async (proof) => {
         const { data } = await supabase.storage
           .from("goal-proofs")
           .createSignedUrl(proof.storage_path, 3600);
+        const signedUrl = data?.signedUrl || "";
+        const isHeic = /\.(heic|heif)$/i.test(proof.storage_path);
+        const convertedUrl =
+          signedUrl && proof.media_type === "image" && isHeic
+            ? await convertHeicToJpegUrl(signedUrl)
+            : null;
+
         return {
           ...proof,
           media_type: proof.media_type as "image" | "video",
-          signedUrl: data?.signedUrl || "",
+          signedUrl,
+          convertedUrl,
         };
       })
     );
@@ -248,6 +231,12 @@ export default function FeedPage() {
       }))
     );
     setReactions((reactionsRes.data || []) as Reaction[]);
+    setComments(
+      rawComments.map((c) => ({
+        ...c,
+        profile: profileMap[c.user_id],
+      }))
+    );
     setLoading(false);
   }, [supabase]);
 
@@ -282,6 +271,58 @@ export default function FeedPage() {
     }
   }
 
+  async function handleAddComment(e: FormEvent, postId: string) {
+    e.preventDefault();
+    if (!userId) return;
+    const trimmed = (commentDrafts[postId] || "").trim();
+    if (!trimmed) return;
+
+    setSubmittingCommentPostId(postId);
+    setError("");
+
+    const { data, error: insertError } = await supabase
+      .from("post_comments")
+      .insert({
+        post_id: postId,
+        user_id: userId,
+        content: trimmed,
+      })
+      .select("id, post_id, user_id, content, created_at")
+      .single();
+
+    if (insertError || !data) {
+      setError(insertError?.message || "Could not post comment.");
+      setSubmittingCommentPostId(null);
+      return;
+    }
+
+    setComments((prev) => [
+      ...prev,
+      {
+        ...(data as CommentRow),
+        profile: currentUserProfile || undefined,
+      },
+    ]);
+    setCommentDrafts((prev) => ({ ...prev, [postId]: "" }));
+    setSubmittingCommentPostId(null);
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    if (!userId) return;
+    const { error: deleteError } = await supabase
+      .from("post_comments")
+      .delete()
+      .eq("id", commentId)
+      .eq("user_id", userId);
+
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
+
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
+  }
+
   async function deletePost(postId: string) {
     if (!userId) return;
     const { error } = await supabase
@@ -292,6 +333,7 @@ export default function FeedPage() {
     if (!error) {
       setPosts((prev) => prev.filter((p) => p.id !== postId));
       setReactions((prev) => prev.filter((r) => r.post_id !== postId));
+      setComments((prev) => prev.filter((c) => c.post_id !== postId));
     }
   }
 
@@ -351,104 +393,29 @@ export default function FeedPage() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <header className="mb-6 flex items-start justify-between gap-4">
+        <header className="mb-8 flex items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold tracking-tight text-hf-text">
-                Feed
-              </h1>
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
-              />
-            </div>
+            <h1 className="inline-flex items-center gap-2 text-3xl font-bold tracking-tight text-hf-text">
+              Feed
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary" />
+            </h1>
             <p className="mt-1 text-sm text-hf-secondary">
-              Wins and live focus from you and your friends.
+              Completed competition goals from you and your friends.
             </p>
           </div>
           <Link
-            href="/challenges"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+            href="/"
+            className="whitespace-nowrap text-sm font-semibold text-hf-secondary hover:text-hf-text"
           >
-            <Trophy size={16} aria-hidden="true" />
-            <span>Competitions</span>
-            <span aria-hidden="true">→</span>
+            ← Dashboard
           </Link>
         </header>
+
         {error && (
           <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-4 text-sm text-[var(--hf-danger)]">
             {error}
           </p>
         )}
-
-        {/* Today's Highfives strip */}
-        {!loading &&
-          userId &&
-          posts.length > 0 &&
-          (() => {
-            const seen = new Set<string>();
-            const todayMs = Date.now() - 24 * 60 * 60 * 1000;
-            const activePeople = posts
-              .filter((post) => {
-                if (seen.has(post.user_id)) return false;
-                const isRecent = new Date(post.created_at).getTime() >= todayMs;
-                if (isRecent) seen.add(post.user_id);
-                return isRecent;
-              })
-              .slice(0, 12);
-
-            if (activePeople.length === 0) return null;
-
-            return (
-              <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-xs font-bold uppercase tracking-wider text-hf-primary">
-                    Today&apos;s Highfives
-                  </p>
-                  <span className="text-xs text-hf-secondary">
-                    {activePeople.length} active
-                  </span>
-                </div>
-                <div className="flex gap-3 overflow-x-auto pb-1">
-                  {activePeople.map((post) => {
-                    const name =
-                      post.profile?.display_name ||
-                      post.profile?.username ||
-                      "Member";
-                    const href =
-                      post.user_id === userId
-                        ? "/profile"
-                        : `/profile/${post.user_id}`;
-
-                    return (
-                      <Link
-                        key={post.user_id}
-                        href={href}
-                        className="flex w-16 shrink-0 flex-col items-center gap-1.5 text-center transition hover:opacity-85"
-                      >
-                        <div className="rounded-full bg-gradient-to-tr from-[#398beb] to-[#174a85] p-[2.5px]">
-                          <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border-2 border-hf-card bg-hf-surface text-sm font-bold text-hf-primary">
-                            {post.profile?.avatar_url ? (
-                              <img
-                                src={post.profile.avatar_url}
-                                alt={name}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              name.charAt(0).toUpperCase()
-                            )}
-                          </div>
-                        </div>
-                        <span className="w-full truncate text-[11px] font-medium text-hf-text">
-                          {name.split(" ")[0]}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })()}
 
         {loading ? (
           <div className="rounded-3xl border border-hf-border bg-hf-card p-8 text-center text-sm text-hf-secondary">
@@ -456,7 +423,7 @@ export default function FeedPage() {
           </div>
         ) : posts.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-hf-border bg-hf-card p-10 text-center">
-            <p className="text-3xl text-hf-primary">✳</p>
+            <span className="mx-auto inline-block h-3 w-3 rounded-full bg-hf-primary" />
             <h2 className="mt-3 font-bold text-hf-text">No wins posted yet</h2>
             <p className="mt-1 text-sm text-hf-secondary">
               Complete a competition goal with proof or follow friends to see
@@ -466,24 +433,18 @@ export default function FeedPage() {
         ) : (
           <div className="space-y-4">
             {posts.map((post) => {
-              const count = reactions.filter(
-                (r) => r.post_id === post.id
-              ).length;
+              const count = reactions.filter((r) => r.post_id === post.id).length;
               const reacted = reactions.some(
                 (r) => r.post_id === post.id && r.user_id === userId
               );
-              const focusMinsLeft = getFocusMinutesLeft(
-                post.profile?.focusing_until
-              );
-              const profileHref =
-                post.user_id === userId
-                  ? "/profile"
-                  : `/profile/${post.user_id}`;
+              const postComments = comments.filter((c) => c.post_id === post.id);
+              const focusMinsLeft = getFocusMinutesLeft(post.profile?.focusing_until);
               const displayName =
-                post.profile?.display_name?.trim() ||
+                post.profile?.display_name ||
                 post.profile?.username ||
                 "Member";
-              const initialSource = displayName;
+              const profileHref =
+                post.user_id === userId ? "/profile" : `/profile/${post.user_id}`;
 
               return (
                 <article
@@ -493,9 +454,9 @@ export default function FeedPage() {
                   <div className="mb-3 flex items-start justify-between gap-2">
                     <Link
                       href={profileHref}
-                      className="flex items-start gap-3 transition hover:opacity-85"
+                      className="flex min-w-0 items-center gap-3 hover:opacity-85"
                     >
-                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-hf-border bg-hf-surface text-xs font-bold text-hf-primary">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-hf-border bg-hf-surface text-sm font-bold text-hf-primary">
                         {post.profile?.avatar_url ? (
                           <img
                             src={post.profile.avatar_url}
@@ -503,29 +464,26 @@ export default function FeedPage() {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          initialSource.charAt(0).toUpperCase()
+                          displayName.charAt(0).toUpperCase()
                         )}
                       </div>
-
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-hf-text">
+                          <p className="truncate font-bold text-hf-text">
                             {displayName}
-                          </span>
+                          </p>
                           {focusMinsLeft !== null && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
                               <span className="h-1.5 w-1.5 rounded-full bg-hf-primary" />
-                              Focusing now · {focusMinsLeft}m left
+                              Focusing · {focusMinsLeft}m left
                             </span>
                           )}
                         </div>
-                        {post.profile?.username && (
-                          <p className="text-xs text-hf-secondary">
-                            @{post.profile.username}
-                          </p>
-                        )}
-                        <p className="mt-1 text-xs text-hf-secondary/80">
-                          {timeAgo(post.created_at)}
+                        <p className="truncate text-xs text-hf-secondary">
+                          {post.profile?.username
+                            ? `@${post.profile.username}`
+                            : "Member"}{" "}
+                          · {timeAgo(post.created_at)}
                         </p>
                       </div>
                     </Link>
@@ -565,9 +523,13 @@ export default function FeedPage() {
                   {post.proofs.length > 0 && (
                     <div className="mb-4 space-y-2">
                       {post.proofs.map((proof) => {
-                        const isHeic = proof.storage_path
-                          .toLowerCase()
-                          .endsWith(".heic");
+                        const isHeic = /\.(heic|heif)$/i.test(proof.storage_path);
+                        const imageSrc =
+                          proof.media_type === "image"
+                            ? isHeic
+                              ? proof.convertedUrl || null
+                              : proof.signedUrl || null
+                            : null;
 
                         if (!proof.signedUrl) {
                           return (
@@ -580,30 +542,26 @@ export default function FeedPage() {
                           );
                         }
 
-                        if (proof.media_type === "image" && isHeic) {
-                          return (
-                            <HeicProofImage
-                              key={proof.id}
-                              signedUrl={proof.signedUrl}
-                              alt="Competition proof"
-                            />
-                          );
-                        }
-
                         return (
                           <div key={proof.id} className="space-y-1.5">
                             {proof.media_type === "image" ? (
-                              <a
-                                href={proof.signedUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                <img
-                                  src={proof.signedUrl}
-                                  alt="Competition proof"
-                                  className="max-h-96 w-full rounded-2xl bg-hf-surface object-cover"
-                                />
-                              </a>
+                              imageSrc ? (
+                                <a
+                                  href={proof.signedUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  <img
+                                    src={imageSrc}
+                                    alt="Competition proof"
+                                    className="max-h-96 w-full rounded-2xl bg-hf-surface object-cover"
+                                  />
+                                </a>
+                              ) : (
+                                <p className="rounded-xl bg-hf-surface px-3 py-2 text-xs text-hf-secondary">
+                                  Could not render HEIC inline in this browser.
+                                </p>
+                              )
                             ) : (
                               <video
                                 src={proof.signedUrl}
@@ -617,7 +575,7 @@ export default function FeedPage() {
                               rel="noreferrer"
                               className="inline-block text-xs font-semibold text-hf-primary hover:underline"
                             >
-                              Open full proof →
+                              {isHeic ? "Open original HEIC proof →" : "Open full proof →"}
                             </a>
                           </div>
                         );
@@ -625,18 +583,94 @@ export default function FeedPage() {
                     </div>
                   )}
 
+                  {/* Highfive reaction only */}
                   <div className="border-t border-hf-border pt-3">
                     <button
                       type="button"
                       onClick={() => toggleHighfive(post.id)}
-                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                      className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                         reacted
                           ? "bg-hf-primary text-white"
                           : "bg-hf-surface text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
                       }`}
                     >
-                      ✳ {count} {count === 1 ? "Highfive" : "Highfives"}
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          reacted ? "bg-white" : "bg-hf-primary"
+                        }`}
+                      />
+                      {count} {count === 1 ? "Highfive" : "Highfives"}
                     </button>
+                  </div>
+
+                  {/* Comments */}
+                  <div className="mt-3 space-y-2.5 border-t border-hf-border pt-3">
+                    {postComments.length > 0 && (
+                      <div className="space-y-2">
+                        {postComments.map((comment) => {
+                          const commenterName =
+                            comment.profile?.display_name ||
+                            comment.profile?.username ||
+                            "Member";
+                          return (
+                            <div
+                              key={comment.id}
+                              className="flex items-start justify-between gap-2 rounded-2xl bg-hf-surface px-3.5 py-2.5 text-xs"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-bold text-hf-text">
+                                  {commenterName}
+                                </span>{" "}
+                                <span className="text-hf-secondary">
+                                  · {timeAgo(comment.created_at)}
+                                </span>
+                                <p className="mt-0.5 whitespace-pre-wrap text-hf-text">
+                                  {comment.content}
+                                </p>
+                              </div>
+                              {comment.user_id === userId && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteComment(comment.id)}
+                                  className="shrink-0 text-[11px] text-hf-secondary hover:text-[var(--hf-danger)]"
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <form
+                      onSubmit={(e) => handleAddComment(e, post.id)}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        maxLength={500}
+                        value={commentDrafts[post.id] || ""}
+                        onChange={(e) =>
+                          setCommentDrafts((prev) => ({
+                            ...prev,
+                            [post.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Add a comment..."
+                        className="min-w-0 flex-1 rounded-full border border-hf-border bg-hf-bg px-3.5 py-2 text-xs text-hf-text placeholder:text-hf-secondary focus:border-hf-primary focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={
+                          submittingCommentPostId === post.id ||
+                          !(commentDrafts[post.id] || "").trim()
+                        }
+                        className="shrink-0 rounded-full bg-hf-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
+                      >
+                        {submittingCommentPostId === post.id ? "Posting..." : "Post"}
+                      </button>
+                    </form>
                   </div>
                 </article>
               );
