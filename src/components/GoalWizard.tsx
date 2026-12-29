@@ -1,13 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import {
-  MEASUREMENT_OPTIONS,
-  MeasurementType,
-} from "@/types/goals";
+import { MEASUREMENT_OPTIONS, MeasurementType } from "@/types/goals";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 const CATEGORIES = [
   "Personal",
   "School",
@@ -52,9 +48,7 @@ export default function GoalWizard({
   onCancel,
   onSubmit,
 }: Props) {
-  const [step, setStep] = useState(0); // 0 to 4
-
-  // All answers stay saved in state while moving Back / Continue
+  const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
   const [goalType, setGoalType] = useState<"personal" | "competition">(
     "personal"
@@ -119,10 +113,10 @@ export default function GoalWizard({
   const progressPercent = ((step + 1) / STEP_LABELS.length) * 100;
 
   return (
-    <div className="fixed inset-0 z-[100] flex h-dvh w-screen flex-col bg-hf-bg text-hf-text sm:items-center sm:justify-center sm:bg-black/60 sm:p-4 sm:backdrop-blur-[2px]">
-      <div className="flex h-full min-h-0 w-full flex-col bg-hf-bg sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-hf-border sm:bg-hf-card sm:shadow-xl">
+    <div className="fixed inset-0 z-50 flex h-dvh w-full max-w-[100vw] flex-col overflow-hidden bg-hf-bg text-hf-text sm:items-center sm:justify-center sm:bg-black/50 sm:p-4 sm:backdrop-blur-xs">
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-hf-bg sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:flex-initial sm:rounded-3xl sm:border sm:border-hf-border sm:bg-hf-card sm:shadow-xl">
         {/* Top bar + Progress indicator */}
-        <div className="shrink-0 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 sm:px-7 sm:pt-6">
+        <div className="shrink-0 px-5 pt-5 pb-3 sm:px-7 sm:pt-6">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-hf-primary">
               Step {step + 1} of {STEP_LABELS.length}
@@ -130,7 +124,7 @@ export default function GoalWizard({
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-secondary transition hover:text-hf-text"
+              className="rounded-full bg-hf-surface px-3.5 py-1 text-xs font-semibold text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
             >
               Cancel
             </button>
@@ -144,8 +138,8 @@ export default function GoalWizard({
           </div>
         </div>
 
-        {/* Step Content (one main question per screen) */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+        {/* Step Content */}
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-6 sm:px-7">
           {step === 0 && (
             <div className="space-y-5">
               <div>
@@ -161,7 +155,8 @@ export default function GoalWizard({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Learn 5 guitar songs, Read 3 books"
-                className="w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3.5 text-base font-medium text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                autoFocus
+                className="w-full min-w-0 max-w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-4 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
               />
 
               <div className="grid grid-cols-2 gap-2 rounded-2xl border border-hf-border bg-hf-surface p-1">
@@ -170,8 +165,8 @@ export default function GoalWizard({
                   onClick={() => setGoalType("personal")}
                   className={`rounded-xl py-2.5 text-xs font-bold transition ${
                     goalType === "personal"
-                      ? "bg-hf-primary text-white shadow-sm"
-                      : "text-hf-text/80 hover:text-hf-text"
+                      ? "bg-hf-primary text-white shadow-xs"
+                      : "text-hf-secondary hover:text-hf-text"
                   }`}
                 >
                   Personal goal
@@ -181,8 +176,8 @@ export default function GoalWizard({
                   onClick={() => setGoalType("competition")}
                   className={`rounded-xl py-2.5 text-xs font-bold transition ${
                     goalType === "competition"
-                      ? "bg-hf-primary text-white shadow-sm"
-                      : "text-hf-text/80 hover:text-hf-text"
+                      ? "bg-hf-primary text-white shadow-xs"
+                      : "text-hf-secondary hover:text-hf-text"
                   }`}
                 >
                   Competition (proof)
@@ -194,23 +189,20 @@ export default function GoalWizard({
                   Category
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map((cat) => {
-                    const active = category === cat;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setCategory(cat)}
-                        className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${
-                          active
-                            ? "bg-hf-primary text-white"
-                            : "border border-hf-border bg-hf-surface text-hf-text/85 hover:text-hf-text"
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                        category === cat
+                          ? "bg-hf-primary text-white"
+                          : "border border-hf-border bg-hf-surface text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -232,7 +224,8 @@ export default function GoalWizard({
                 onChange={(e) => setWhyItMatters(e.target.value)}
                 placeholder="Write your personal reason..."
                 rows={4}
-                className="w-full resize-none rounded-2xl border border-hf-border bg-hf-surface px-4 py-3.5 text-base text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                autoFocus
+                className="w-full min-w-0 max-w-full resize-none rounded-2xl border border-hf-border bg-hf-surface px-4 py-4 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
               />
             </div>
           )}
@@ -248,7 +241,7 @@ export default function GoalWizard({
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-semibold text-hf-secondary">
                   How will you measure it?
                 </label>
@@ -257,7 +250,7 @@ export default function GoalWizard({
                   onChange={(e) =>
                     setMeasurementType(e.target.value as MeasurementType)
                   }
-                  className="w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text outline-none focus:border-hf-primary"
+                  className="w-full min-w-0 max-w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text outline-none focus:border-hf-primary"
                 >
                   {MEASUREMENT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -267,11 +260,11 @@ export default function GoalWizard({
                 </select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-semibold text-hf-secondary">
                   Add milestones
                 </label>
-                <div className="flex gap-2">
+                <div className="flex min-w-0 gap-2">
                   <input
                     value={milestoneInput}
                     onChange={(e) => setMilestoneInput(e.target.value)}
@@ -286,13 +279,13 @@ export default function GoalWizard({
                         (m) => m.value === measurementType
                       )?.placeholder || "e.g., Chapter 1"
                     }
-                    className="min-w-0 flex-1 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                    className="min-w-0 flex-1 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
                   />
                   <button
                     type="button"
                     onClick={addMilestone}
                     disabled={!milestoneInput.trim()}
-                    className="shrink-0 rounded-2xl bg-hf-surface px-4 py-3 text-sm font-semibold text-hf-primary transition hover:bg-hf-surface-hover disabled:opacity-50"
+                    className="shrink-0 rounded-2xl bg-hf-primary px-4 py-3 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
                   >
                     + Add
                   </button>
@@ -303,9 +296,9 @@ export default function GoalWizard({
                     {milestones.map((ms, idx) => (
                       <li
                         key={`${ms}-${idx}`}
-                        className="flex items-center justify-between rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text"
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text"
                       >
-                        <span>
+                        <span className="min-w-0 break-words">
                           <span className="mr-2 font-bold text-hf-primary">
                             {idx + 1}.
                           </span>
@@ -318,7 +311,7 @@ export default function GoalWizard({
                               prev.filter((_, i) => i !== idx)
                             )
                           }
-                          className="text-lg text-hf-secondary hover:text-[var(--hf-danger)]"
+                          className="shrink-0 text-lg text-hf-secondary hover:text-[var(--hf-danger)]"
                         >
                           ×
                         </button>
@@ -342,7 +335,7 @@ export default function GoalWizard({
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-semibold text-hf-secondary">
                     Sessions / week
                   </label>
@@ -353,10 +346,10 @@ export default function GoalWizard({
                     value={weeklyCommitment}
                     onChange={(e) => setWeeklyCommitment(e.target.value)}
                     placeholder="e.g. 4"
-                    className="w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                    className="w-full min-w-0 max-w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1.5 block text-xs font-semibold text-hf-secondary">
                     Minutes / session
                   </label>
@@ -367,12 +360,12 @@ export default function GoalWizard({
                     value={minutesPerSession}
                     onChange={(e) => setMinutesPerSession(e.target.value)}
                     placeholder="e.g. 25"
-                    className="w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                    className="w-full min-w-0 max-w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
                   />
                 </div>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="mb-2 text-xs font-semibold text-hf-secondary">
                   Preferred days
                 </p>
@@ -384,10 +377,10 @@ export default function GoalWizard({
                         key={day}
                         type="button"
                         onClick={() => toggleDay(day)}
-                        className={`rounded-xl py-2.5 text-xs font-bold transition ${
+                        className={`min-w-0 rounded-xl py-2.5 text-xs font-bold transition ${
                           active
                             ? "bg-hf-primary text-white"
-                            : "bg-hf-surface text-hf-secondary hover:text-hf-text"
+                            : "border border-hf-border bg-hf-surface text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
                         }`}
                       >
                         {day}
@@ -397,7 +390,7 @@ export default function GoalWizard({
                 </div>
               </div>
 
-              <div>
+              <div className="min-w-0 w-full overflow-hidden">
                 <label className="mb-1.5 block text-xs font-semibold text-hf-secondary">
                   Target date (optional)
                 </label>
@@ -406,7 +399,7 @@ export default function GoalWizard({
                   value={targetDate}
                   min={today || undefined}
                   onChange={(e) => setTargetDate(e.target.value)}
-                  className="w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text outline-none focus:border-hf-primary"
+                  className="block w-full min-w-0 max-w-full appearance-none rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-base text-hf-text outline-none focus:border-hf-primary"
                 />
               </div>
             </div>
@@ -441,7 +434,7 @@ export default function GoalWizard({
                     <p className="text-[11px] font-bold uppercase tracking-wider text-hf-secondary">
                       Why it matters
                     </p>
-                    <p className="mt-1 text-hf-text/90">{whyItMatters}</p>
+                    <p className="mt-1 text-hf-text">{whyItMatters}</p>
                   </div>
                 )}
 
@@ -450,7 +443,7 @@ export default function GoalWizard({
                     <p className="text-[11px] font-bold uppercase tracking-wider text-hf-secondary">
                       Milestones ({milestones.length})
                     </p>
-                    <ul className="mt-1 space-y-1 text-hf-text/90">
+                    <ul className="mt-1 space-y-1 text-hf-text">
                       {milestones.map((m, i) => (
                         <li key={`${m}-${i}`}>
                           {i + 1}. {m}
@@ -464,7 +457,7 @@ export default function GoalWizard({
                   <p className="text-[11px] font-bold uppercase tracking-wider text-hf-secondary">
                     Commitment
                   </p>
-                  <p className="mt-1 text-hf-text/90">
+                  <p className="mt-1 text-hf-text">
                     {weeklyCommitment || "—"} sessions/week ·{" "}
                     {minutesPerSession || "—"} min/session
                     {preferredDays.length > 0
@@ -479,12 +472,12 @@ export default function GoalWizard({
         </div>
 
         {/* Bottom Sticky Buttons (Back / Skip / Continue / Create) */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-hf-border bg-hf-card px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:px-7 sm:py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-hf-border bg-hf-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:px-7 sm:py-4">
           {step > 0 ? (
             <button
               type="button"
               onClick={back}
-              className="rounded-full bg-hf-surface px-5 py-3 text-sm font-semibold text-hf-text transition hover:bg-hf-surface-hover"
+              className="rounded-full border border-hf-border bg-hf-surface px-5 py-3 text-sm font-semibold text-hf-text hover:bg-hf-surface-hover"
             >
               Back
             </button>
@@ -492,12 +485,12 @@ export default function GoalWizard({
             <div />
           )}
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-2">
             {(step === 1 || step === 2 || step === 3) && (
               <button
                 type="button"
                 onClick={next}
-                className="rounded-full px-4 py-3 text-sm font-semibold text-hf-secondary transition hover:text-hf-text"
+                className="rounded-full px-4 py-3 text-sm font-semibold text-hf-secondary hover:text-hf-text"
               >
                 Skip
               </button>
@@ -508,7 +501,7 @@ export default function GoalWizard({
                 type="button"
                 onClick={next}
                 disabled={!canContinue}
-                className="rounded-full bg-hf-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-50"
+                className="rounded-full bg-hf-primary px-6 py-3 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
               >
                 Continue
               </button>
@@ -517,7 +510,7 @@ export default function GoalWizard({
                 type="button"
                 onClick={handleFinish}
                 disabled={saving || !title.trim()}
-                className="rounded-full bg-hf-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-hf-primary-hover disabled:opacity-50"
+                className="rounded-full bg-hf-primary px-6 py-3 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
               >
                 {saving ? "Creating..." : "Create goal"}
               </button>
@@ -528,3 +521,4 @@ export default function GoalWizard({
     </div>
   );
 }
+```[cite: 8]
