@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LogOut, Pencil, Sparkles, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
-import { compressImageFile } from "@/lib/compressImage";
 import PageHeader from "@/components/PageHeader";
 
 type Profile = {
@@ -45,7 +44,6 @@ export default function ProfilePage() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
-  const [avatar, setAvatar] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<"Posts" | "Wins" | "About">("Posts");
   const [loading, setLoading] = useState(true);
@@ -230,39 +228,18 @@ export default function ProfilePage() {
     setError("");
     setMessage("");
 
-    let uploadedPath = "";
-    let avatarUrl = profile.avatar_url;
-    if (avatar) {
-      try {
-        const file = await compressImageFile(avatar, 640, 0.85);
-        const extension = ({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as Record<string,string>)[file.type];
-        if (!extension || file.size > 5 * 1024 * 1024) throw Error();
-        const path = `${profile.id}/${crypto.randomUUID()}.${extension}`;
-        const bucket = supabase.storage.from("avatars");
-        const upload = await bucket.upload(path, file, {contentType:file.type, upsert:false});
-        if (upload.error) throw Error();
-        uploadedPath = path;
-        avatarUrl = bucket.getPublicUrl(path).data.publicUrl;
-      } catch {
-        setError("Couldn’t upload your picture. Use a JPG, PNG or WebP under 5 MB and check avatar storage access.");
-        setSaving(false);
-        return;
-      }
-    }
     const { data, error: saveError } = await supabase
       .from("profiles")
       .update({
         display_name: safeName,
         username: safeUsername,
         bio: safeBio || null,
-        ...(uploadedPath ? {avatar_url: avatarUrl} : {}),
       })
       .eq("id", profile.id)
       .select("id, username, display_name, bio, avatar_url")
       .single();
 
     if (saveError) {
-      if (uploadedPath && saveError.code) await supabase.storage.from("avatars").remove([uploadedPath]);
       setError(saveError.message);
       setSaving(false);
       return;
@@ -270,13 +247,6 @@ export default function ProfilePage() {
 
     const updatedProfile = data as Profile;
     setProfile(updatedProfile);
-    setAvatar(null);
-    if (uploadedPath && profile.avatar_url) {
-      const bucket = supabase.storage.from("avatars");
-      const base = bucket.getPublicUrl(profile.id + "/").data.publicUrl;
-      const old = profile.avatar_url.startsWith(base) ? profile.avatar_url.slice(base.length) : "";
-      if (/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(old)) await bucket.remove([profile.id + "/" + old]);
-    }
     setName(updatedProfile.display_name ?? "");
     setUsername(updatedProfile.username ?? "");
     setBio(updatedProfile.bio ?? "");
@@ -320,13 +290,12 @@ export default function ProfilePage() {
     setBio(profile.bio ?? "");
     setError("");
     setMessage("");
-    setAvatar(null);
     setEditing(true);
   }
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    window.location.href = location.protocol === "capacitor:" ? "#/login" : "/login";
+    window.location.href = "/login";
   }
 
   if (loading) {
@@ -365,12 +334,6 @@ export default function ProfilePage() {
         <p className="text-sm text-hf-secondary">
           {error || "Your profile could not be loaded."}
         </p>
-        <Link
-          href="/"
-          className="mt-4 inline-block rounded-full bg-hf-surface px-5 py-2 text-sm font-semibold text-hf-deep"
-        >
-          ← Back to dashboard
-        </Link>
       </main>
     );
   }
@@ -404,49 +367,52 @@ export default function ProfilePage() {
 
         <div className="rounded-3xl border border-hf-border bg-hf-card p-6 sm:p-8">
           {/* Profile header */}
-          <section className="flex flex-wrap items-center gap-6 pb-7">
-            <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-hf-surface bg-gradient-to-br from-[#398beb] to-[#174a85] text-3xl font-bold text-white">
-              {profile.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt={displayName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                displayName.charAt(0).toUpperCase()
-              )}
+          <section className="pb-7">
+            <div className="flex items-center gap-4 sm:gap-6">
+              <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-hf-surface bg-gradient-to-br from-[#398beb] to-[#174a85] text-2xl font-bold text-white sm:h-24 sm:w-24 sm:text-3xl">
+                {profile.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={displayName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  displayName.charAt(0).toUpperCase()
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-xl font-bold tracking-tight text-hf-text sm:text-2xl">
+                  {displayName}
+                </h2>
+                <p className="truncate text-sm text-hf-secondary">
+                  @{profile.username || "username"}
+                </p>
+              </div>
             </div>
 
-            <div className="min-w-[200px] flex-1">
-              <h2 className="text-2xl font-bold tracking-tight text-hf-text">
-                {displayName}
-              </h2>
-              <p className="text-sm text-hf-secondary">
-                @{profile.username || "username"}
-              </p>
-              <p className="mt-2 text-sm text-hf-secondary">
-                {profile.bio ||
-                  "Add a short bio to tell friends what you're working on."}
-              </p>
+            <p className="mt-4 text-sm text-hf-secondary">
+              {profile.bio ||
+                "Add a short bio to tell friends what you're working on."}
+            </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={openEditor}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-hf-surface px-4 py-2 text-xs font-bold text-hf-deep hover:bg-hf-surface-hover"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>Edit profile</span>
-                </button>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openEditor}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-hf-surface px-4 py-2 text-xs font-bold text-hf-deep hover:bg-hf-surface-hover"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Edit profile</span>
+              </button>
 
-                <Link
-                  href="/friends"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-hf-border bg-hf-bg px-4 py-2 text-xs font-bold text-hf-primary hover:bg-hf-surface"
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  <span>Friends list →</span>
-                </Link>
-              </div>
+              <Link
+                href="/friends"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-hf-border bg-hf-bg px-4 py-2 text-xs font-bold text-hf-primary hover:bg-hf-surface"
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Friends list →</span>
+              </Link>
             </div>
           </section>
 
@@ -702,7 +668,7 @@ export default function ProfilePage() {
             }}
           >
             <div
-              className="max-h-[85dvh] overflow-y-auto w-full max-w-md rounded-3xl border border-hf-border bg-hf-card p-6 shadow-xl"
+              className="w-full max-w-md rounded-3xl border border-hf-border bg-hf-card p-6 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-5 flex items-center justify-between">
@@ -720,10 +686,6 @@ export default function ProfilePage() {
                 </button>
               </div>
 
-              <label className="mb-4 block text-sm text-hf-secondary">
-                Public profile photo
-                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving} className="mt-2 block w-full text-sm text-hf-primary" onChange={e=>setAvatar(e.target.files?.[0]??null)} />
-              </label>
               <label className="mb-1 block text-xs font-semibold text-hf-secondary">
                 Display name
               </label>
