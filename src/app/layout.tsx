@@ -4,7 +4,6 @@ import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import BottomNav from "@/components/BottomNav";
 import InstallPrompt from "@/components/InstallPrompt";
-import type { Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "Highfive",
