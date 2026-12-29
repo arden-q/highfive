@@ -3,14 +3,19 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Trophy, Target, Timer, Sun, BookOpen } from "lucide-react";
+import { Sun, Target, Flame, Timer, User } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/today", label: "Today", icon: Sun },
-  { href: "/goals", label: "Goals", icon: Target },
-  { href: "/focus", label: "Focus", icon: Timer },
-  { href: "/challenges", label: "Compete", icon: Trophy },
-  { href: "/journal", label: "Journal", icon: BookOpen },
+  { href: "/today", label: "Today", icon: Sun, activePrefixes: ["/today", "/journal"] },
+  { href: "/goals", label: "Goals", icon: Target, activePrefixes: ["/goals"] },
+  {
+    href: "/feed",
+    label: "Feed",
+    icon: Flame,
+    activePrefixes: ["/feed", "/challenges"],
+  },
+  { href: "/focus", label: "Focus", icon: Timer, activePrefixes: ["/focus"] },
+  { href: "/profile", label: "Profile", icon: User, activePrefixes: ["/profile"] },
 ];
 
 function BottomNavInner() {
@@ -28,7 +33,9 @@ function BottomNavInner() {
     >
       <div className="mx-auto flex max-w-2xl items-center justify-around px-2 py-2">
         {NAV_ITEMS.map((item) => {
-          const isActive = pathname.startsWith(item.href);
+          const isActive = item.activePrefixes.some((prefix) =>
+            pathname.startsWith(prefix)
+          );
           const Icon = item.icon;
 
           return (

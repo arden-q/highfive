@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 
 type Profile = {
@@ -36,43 +37,98 @@ type Reaction = {
   user_id: string;
 };
 
-const CHEER_OPTIONS = ["Let's go", "Respect", "Locked in"] as const;
-const CHEERS_STORAGE_KEY = "highfive_post_cheers";
+function HeicProofImage({
+  signedUrl,
+  alt,
+}: {
+  signedUrl: string;
+  alt: string;
+}) {
+  const [renderedSrc, setRenderedSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrlToRevoke: string | null = null;
+
+    async function convertHeic() {
+      try {
+        const res = await fetch(signedUrl);
+        if (!res.ok) throw new Error("Failed to fetch HEIC");
+        const blob = await res.blob();
+
+        const heic2anyModule = await import("heic2any");
+        const convert = heic2anyModule.default;
+        const converted = await convert({
+          blob,
+          toType: "image/jpeg",
+          quality: 0.85,
+        });
+
+        const resultBlob = Array.isArray(converted) ? converted[0] : converted;
+        if (!resultBlob) throw new Error("Empty converted blob");
+
+        const url = URL.createObjectURL(resultBlob);
+        objectUrlToRevoke = url;
+        if (active) {
+          setRenderedSrc(url);
+        }
+      } catch {
+        if (active) {
+          setFailed(true);
+        }
+      }
+    }
+
+    convertHeic();
+
+    return () => {
+      active = false;
+      if (objectUrlToRevoke) {
+        URL.revokeObjectURL(objectUrlToRevoke);
+      }
+    };
+  }, [signedUrl]);
+
+  if (failed) {
+    return (
+      <a
+        href={signedUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-2 rounded-xl bg-hf-surface px-4 py-2.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
+      >
+        Open HEIC image →
+      </a>
+    );
+  }
+
+  if (!renderedSrc) {
+    return (
+      <div className="flex h-48 w-full items-center justify-center rounded-2xl bg-hf-surface text-xs text-hf-secondary">
+        Rendering HEIC...
+      </div>
+    );
+  }
+
+  return (
+    <a href={signedUrl} target="_blank" rel="noreferrer">
+      <img
+        src={renderedSrc}
+        alt={alt}
+        className="max-h-96 w-full rounded-2xl bg-hf-surface object-cover"
+      />
+    </a>
+  );
+}
 
 export default function FeedPage() {
   const supabase = useMemo(() => createClient(), []);
   const [userId, setUserId] = useState<string | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
-  const [cheersByPost, setCheersByPost] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(CHEERS_STORAGE_KEY);
-      if (raw) setCheersByPost(JSON.parse(raw));
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
-  function toggleCheer(postId: string, cheer: string) {
-    setCheersByPost((prev) => {
-      const next = { ...prev };
-      if (next[postId] === cheer) {
-        delete next[postId];
-      } else {
-        next[postId] = cheer;
-      }
-      try {
-        localStorage.setItem(CHEERS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
@@ -295,21 +351,29 @@ export default function FeedPage() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <header className="mb-6">
-          <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight text-hf-text">
-              Feed
-            </h1>
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
-            />
-          <Link href="/friends" className="ml-auto text-sm font-semibold text-hf-primary">Friends</Link>
-          <Link href="/profile" className="text-sm font-semibold text-hf-primary">Profile</Link>
+        <header className="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+                Feed
+              </h1>
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+              />
+            </div>
+            <p className="mt-1 text-sm text-hf-secondary">
+              Wins and live focus from you and your friends.
+            </p>
           </div>
-          <p className="mt-1 text-sm text-hf-secondary">
-            Wins and live focus from you and your friends.
-          </p>
+          <Link
+            href="/challenges"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+          >
+            <Trophy size={16} aria-hidden="true" />
+            <span>Competitions</span>
+            <span aria-hidden="true">→</span>
+          </Link>
         </header>
         {error && (
           <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-4 text-sm text-[var(--hf-danger)]">
@@ -318,70 +382,73 @@ export default function FeedPage() {
         )}
 
         {/* Today's Highfives strip */}
-        {!loading && userId && posts.length > 0 && (() => {
-          const seen = new Set<string>();
-          const todayMs = Date.now() - 24 * 60 * 60 * 1000;
-          const activePeople = posts
-            .filter((post) => {
-              if (seen.has(post.user_id)) return false;
-              const isRecent = new Date(post.created_at).getTime() >= todayMs;
-              if (isRecent) seen.add(post.user_id);
-              return isRecent;
-            })
-            .slice(0, 12);
+        {!loading &&
+          userId &&
+          posts.length > 0 &&
+          (() => {
+            const seen = new Set<string>();
+            const todayMs = Date.now() - 24 * 60 * 60 * 1000;
+            const activePeople = posts
+              .filter((post) => {
+                if (seen.has(post.user_id)) return false;
+                const isRecent = new Date(post.created_at).getTime() >= todayMs;
+                if (isRecent) seen.add(post.user_id);
+                return isRecent;
+              })
+              .slice(0, 12);
 
-          if (activePeople.length === 0) return null;
+            if (activePeople.length === 0) return null;
 
-          return (
-            <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-wider text-hf-primary">
-                  Today&apos;s Highfives
-                </p>
-                <span className="text-xs text-hf-secondary">
-                  {activePeople.length} active
-                </span>
-              </div>
-              <div className="flex gap-3 overflow-x-auto pb-1">
-                {activePeople.map((post) => {
-                  const name =
-                    post.profile?.display_name ||
-                    post.profile?.username ||
-                    "Member";
-                  const href =
-                    post.user_id === userId
-                      ? "/profile"
-                      : `/profile/${post.user_id}`;
+            return (
+              <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-hf-primary">
+                    Today&apos;s Highfives
+                  </p>
+                  <span className="text-xs text-hf-secondary">
+                    {activePeople.length} active
+                  </span>
+                </div>
+                <div className="flex gap-3 overflow-x-auto pb-1">
+                  {activePeople.map((post) => {
+                    const name =
+                      post.profile?.display_name ||
+                      post.profile?.username ||
+                      "Member";
+                    const href =
+                      post.user_id === userId
+                        ? "/profile"
+                        : `/profile/${post.user_id}`;
 
-                  return (
-                    <Link
-                      key={post.user_id}
-                      href={href}
-                      className="flex w-16 shrink-0 flex-col items-center gap-1.5 text-center transition hover:opacity-85"
-                    >
-                      <div className="rounded-full bg-gradient-to-tr from-[#398beb] to-[#174a85] p-[2.5px]">
-                        <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border-2 border-hf-card bg-hf-surface text-sm font-bold text-hf-primary">
-                          {post.profile?.avatar_url ? (
-                            <img
-                              src={post.profile.avatar_url}
-                              alt={name}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            name.charAt(0).toUpperCase()
-                          )}
+                    return (
+                      <Link
+                        key={post.user_id}
+                        href={href}
+                        className="flex w-16 shrink-0 flex-col items-center gap-1.5 text-center transition hover:opacity-85"
+                      >
+                        <div className="rounded-full bg-gradient-to-tr from-[#398beb] to-[#174a85] p-[2.5px]">
+                          <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border-2 border-hf-card bg-hf-surface text-sm font-bold text-hf-primary">
+                            {post.profile?.avatar_url ? (
+                              <img
+                                src={post.profile.avatar_url}
+                                alt={name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              name.charAt(0).toUpperCase()
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      <span className="w-full truncate text-[11px] font-medium text-hf-text">
-                        {name.split(" ")[0]}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })()}
+                        <span className="w-full truncate text-[11px] font-medium text-hf-text">
+                          {name.split(" ")[0]}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })()}
 
         {loading ? (
           <div className="rounded-3xl border border-hf-border bg-hf-card p-8 text-center text-sm text-hf-secondary">
@@ -408,6 +475,15 @@ export default function FeedPage() {
               const focusMinsLeft = getFocusMinutesLeft(
                 post.profile?.focusing_until
               );
+              const profileHref =
+                post.user_id === userId
+                  ? "/profile"
+                  : `/profile/${post.user_id}`;
+              const displayName =
+                post.profile?.display_name?.trim() ||
+                post.profile?.username ||
+                "Member";
+              const initialSource = displayName;
 
               return (
                 <article
@@ -416,34 +492,42 @@ export default function FeedPage() {
                 >
                   <div className="mb-3 flex items-start justify-between gap-2">
                     <Link
-                      href={
-                        post.user_id === userId
-                          ? "/profile"
-                          : `/profile/${post.user_id}`
-                      }
-                      className="block hover:opacity-80"
+                      href={profileHref}
+                      className="flex items-start gap-3 transition hover:opacity-85"
                     >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-bold text-hf-text">
-                          {post.profile?.display_name ||
-                            post.profile?.username ||
-                            "Highfive member"}
-                        </p>
-                        {focusMinsLeft !== null && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
-                            <span className="h-1.5 w-1.5 rounded-full bg-hf-primary" />
-                            Focusing now · {focusMinsLeft}m left
-                          </span>
+                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-hf-border bg-hf-surface text-xs font-bold text-hf-primary">
+                        {post.profile?.avatar_url ? (
+                          <img
+                            src={post.profile.avatar_url}
+                            alt={displayName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          initialSource.charAt(0).toUpperCase()
                         )}
                       </div>
-                      {post.profile?.username && (
-                        <p className="text-xs text-hf-secondary">
-                          @{post.profile.username}
+
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-hf-text">
+                            {displayName}
+                          </span>
+                          {focusMinsLeft !== null && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
+                              <span className="h-1.5 w-1.5 rounded-full bg-hf-primary" />
+                              Focusing now · {focusMinsLeft}m left
+                            </span>
+                          )}
+                        </div>
+                        {post.profile?.username && (
+                          <p className="text-xs text-hf-secondary">
+                            @{post.profile.username}
+                          </p>
+                        )}
+                        <p className="mt-1 text-xs text-hf-secondary/80">
+                          {timeAgo(post.created_at)}
                         </p>
-                      )}
-                      <p className="mt-1 text-xs text-hf-secondary/80">
-                        {timeAgo(post.created_at)}
-                      </p>
+                      </div>
                     </Link>
 
                     {post.user_id === userId ? (
@@ -498,15 +582,11 @@ export default function FeedPage() {
 
                         if (proof.media_type === "image" && isHeic) {
                           return (
-                            <a
+                            <HeicProofImage
                               key={proof.id}
-                              href={proof.signedUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-2 rounded-xl bg-hf-surface px-4 py-2.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
-                            >
-                              Open HEIC proof →
-                            </a>
+                              signedUrl={proof.signedUrl}
+                              alt="Competition proof"
+                            />
                           );
                         }
 
@@ -557,26 +637,6 @@ export default function FeedPage() {
                     >
                       ✳ {count} {count === 1 ? "Highfive" : "Highfives"}
                     </button>
-
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      {CHEER_OPTIONS.map((cheer) => {
-                        const active = cheersByPost[post.id] === cheer;
-                        return (
-                          <button
-                            key={cheer}
-                            type="button"
-                            onClick={() => toggleCheer(post.id, cheer)}
-                            className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                              active
-                                ? "bg-hf-primary text-white"
-                                : "bg-hf-surface text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
-                            }`}
-                          >
-                            {cheer}
-                          </button>
-                        );
-                      })}
-                    </div>
                   </div>
                 </article>
               );
