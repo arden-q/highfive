@@ -295,23 +295,30 @@ export default function FeedPage() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <header className="mb-8 flex items-center justify-between">
+        <header className="mb-6 flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-hf-text">
-              Feed <span className="text-hf-primary">✳</span>
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold tracking-tight text-hf-text">
+                Feed
+              </h1>
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+              />
+            </div>
             <p className="mt-1 text-sm text-hf-secondary">
               Wins and live focus from you and your friends.
             </p>
           </div>
+
           <Link
-            href="/"
-            className="text-sm font-semibold text-hf-secondary hover:text-hf-text"
+            href="/goals"
+            className="inline-flex items-center gap-1.5 rounded-full border border-hf-border bg-hf-card px-3.5 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
           >
-            ← Dashboard
+            <span aria-hidden="true">←</span>
+            <span>Goals</span>
           </Link>
         </header>
-
         {error && (
           <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-4 text-sm text-[var(--hf-danger)]">
             {error}
