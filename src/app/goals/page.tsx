@@ -284,9 +284,7 @@ export default function Home() {
   const progress =
     activeGoals.length > 0
       ? Math.round((activeCheckedCount / activeGoals.length) * 100)
-      : goals.length > 0 && goals.every((goal) => goal.is_completed)
-        ? 100
-        : 0;
+      : 0;
 
   function getWeeklyCheckinCount(goalId: string) {
     if (!weeklyStartDate) return 0;
@@ -411,48 +409,48 @@ export default function Home() {
   }
 
   async function updateMilestone(
-      milestoneId: string,
-      updates: { title?: string; status?: MilestoneStatus }
-    ) {
-      if (!userId) return;
-      const payload: Record<string, unknown> = { ...updates };
-      if (updates.status !== undefined) {
-        payload.completed_at =
-          updates.status === "completed" ? new Date().toISOString() : null;
-      }
+    milestoneId: string,
+    updates: { title?: string; status?: MilestoneStatus }
+  ) {
+    if (!userId) return;
+    const payload: Record<string, unknown> = { ...updates };
+    if (updates.status !== undefined) {
+      payload.completed_at =
+        updates.status === "completed" ? new Date().toISOString() : null;
+    }
 
-      const { data, error } = await supabase
-        .from("goal_milestones")
-        .update(payload)
-        .eq("id", milestoneId)
-        .eq("user_id", userId)
-        .select("*")
-        .single();
+    const { data, error } = await supabase
+      .from("goal_milestones")
+      .update(payload)
+      .eq("id", milestoneId)
+      .eq("user_id", userId)
+      .select("*")
+      .single();
 
-      if (error) {
-        setError(error.message);
-        return;
-      }
+    if (error) {
+      setError(error.message);
+      return;
+    }
 
-      if (data) {
-        const updatedMs = data as GoalMilestone;
-        setMilestones((prev) =>
-          prev.map((m) => (m.id === milestoneId ? updatedMs : m))
-        );
+    if (data) {
+      const updatedMs = data as GoalMilestone;
+      setMilestones((prev) =>
+        prev.map((m) => (m.id === milestoneId ? updatedMs : m))
+      );
 
-        if (updates.status === "completed") {
-          const parentGoal = goals.find((g) => g.id === updatedMs.goal_id);
-          const content = parentGoal
-            ? `Milestone reached on "${parentGoal.title}": ${updatedMs.title}`
-            : `Milestone reached: ${updatedMs.title}`;
+      if (updates.status === "completed") {
+        const parentGoal = goals.find((g) => g.id === updatedMs.goal_id);
+        const content = parentGoal
+          ? `Milestone reached on "${parentGoal.title}": ${updatedMs.title}`
+          : `Milestone reached: ${updatedMs.title}`;
 
-          await supabase.from("feed_posts").insert({
-            user_id: userId,
-            content,
-          });
-        }
+        await supabase.from("feed_posts").insert({
+          user_id: userId,
+          content,
+        });
       }
     }
+  }
 
   async function deleteMilestone(milestoneId: string) {
     if (!userId) return;
@@ -714,33 +712,16 @@ export default function Home() {
   const selectedGoal = goals.find((g) => g.id === selectedGoalId) || null;
 
   return (
+
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold tracking-tight text-hf-text">
-                highfive
-              </h1>
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
-              />
-            </div>
+            <HighfiveLogo size={24} />
             <p className="mt-1 text-sm text-hf-secondary">
               Build toward something meaningful.
             </p>
           </div>
-
-          <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <HighfiveLogo size={24} />
-              <p className="mt-1 text-sm text-hf-secondary">
-                Build toward something meaningful.
-              </p>
-            </div>
-            {/* ...your existing header buttons/links... */}
-          </header>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <a
@@ -844,11 +825,10 @@ export default function Home() {
               <div key={day.date} className="text-center">
                 <p className="mb-2 text-xs text-hf-secondary">{day.label}</p>
                 <div
-                  className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${
-                    day.active
-                      ? "bg-hf-primary text-white"
-                      : "bg-hf-surface text-hf-secondary"
-                  }`}
+                  className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${day.active
+                    ? "bg-hf-primary text-white"
+                    : "bg-hf-surface text-hf-secondary"
+                    }`}
                 >
                   {day.active ? "✓" : "·"}
                 </div>
@@ -967,13 +947,12 @@ export default function Home() {
                                 <div
                                   key={m.id}
                                   title={m.title}
-                                  className={`h-2 flex-1 rounded-full transition-all duration-500 ease-out ${
-                                    m.status === "completed"
-                                      ? "bg-hf-primary"
-                                      : m.status === "in_progress"
-                                        ? "bg-hf-deep/70"
-                                        : "bg-hf-surface"
-                                  }`}
+                                  className={`h-2 flex-1 rounded-full transition-all duration-500 ease-out ${m.status === "completed"
+                                    ? "bg-hf-primary"
+                                    : m.status === "in_progress"
+                                      ? "bg-hf-deep/70"
+                                      : "bg-hf-surface"
+                                    }`}
                                 />
                               ))}
                             </div>
@@ -1014,11 +993,10 @@ export default function Home() {
                           type="button"
                           onClick={() => checkIn(goal.id)}
                           disabled={busy || checkedIn || !today}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                            checkedIn
-                              ? "bg-hf-surface text-hf-secondary"
-                              : "bg-hf-primary text-white hover:bg-hf-primary-hover"
-                          } disabled:opacity-70`}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${checkedIn
+                            ? "bg-hf-surface text-hf-secondary"
+                            : "bg-hf-primary text-white hover:bg-hf-primary-hover"
+                            } disabled:opacity-70`}
                         >
                           {checkedIn
                             ? "✓ Worked on today"
@@ -1051,22 +1029,20 @@ export default function Home() {
                         onClick={() => toggleGoal(goal)}
                         disabled={busy}
                         aria-label="Toggle goal completion"
-                        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
-                          goal.is_completed
-                            ? "border-hf-primary bg-hf-primary text-white"
-                            : "border-hf-border"
-                        }`}
+                        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${goal.is_completed
+                          ? "border-hf-primary bg-hf-primary text-white"
+                          : "border-hf-border"
+                          }`}
                       >
                         {goal.is_completed ? "✓" : ""}
                       </button>
 
                       <div className="min-w-0 flex-1">
                         <h3
-                          className={`font-semibold ${
-                            goal.is_completed
-                              ? "text-hf-secondary line-through"
-                              : "text-hf-text"
-                          }`}
+                          className={`font-semibold ${goal.is_completed
+                            ? "text-hf-secondary line-through"
+                            : "text-hf-text"
+                            }`}
                         >
                           {goal.title}
                         </h3>
