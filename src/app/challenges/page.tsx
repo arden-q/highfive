@@ -7,7 +7,6 @@ import { Flame, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import MultiRound from "@/components/MultiRound";
 import PeerReview from "@/components/PeerReview";
-import PageHeader from "@/components/PageHeader";
 
 type LeaderboardRow = {
   userId: string;
@@ -67,7 +66,7 @@ function ChallengesContent() {
   const [title, setTitle] = useState("");
   const [joinCode, setJoinCode] = useState(joinId || "");
   const [activeChallengeId, setActiveChallengeId] = useState<string | null>(
-    joinId,
+    joinId
   );
   const [entries, setEntries] = useState<ChallengeGoal[]>([]);
   const [loadingBoard, setLoadingBoard] = useState(true);
@@ -104,7 +103,7 @@ function ChallengesContent() {
     }
 
     const memberIds = Array.from(
-      new Set([user.id, ...(followRows || []).map((f) => f.following_id)]),
+      new Set([user.id, ...(followRows || []).map((f) => f.following_id)])
     );
 
     const [profilesRes, checkinsRes] = await Promise.all([
@@ -149,10 +148,7 @@ function ChallengesContent() {
         userId: id,
         name: prof?.display_name || prof?.username || "Highfive member",
         username: prof?.username || null,
-        streak: calculateStreak(
-          datesByUser.get(id) || new Set<string>(),
-          today,
-        ),
+        streak: calculateStreak(datesByUser.get(id) || new Set<string>(), today),
         totalCheckins: totalByUser.get(id) || 0,
         isMe: id === user.id,
       };
@@ -212,13 +208,13 @@ function ChallengesContent() {
             profileMap.get(r.user_id)?.username ||
             "Member",
           username: profileMap.get(r.user_id)?.username || null,
-        })),
+        }))
       );
       setActiveChallengeId(challengeId);
       setJoinCode(challengeId);
       setLoadingEntries(false);
     },
-    [supabase],
+    [supabase]
   );
 
   useEffect(() => {
@@ -238,23 +234,24 @@ function ChallengesContent() {
         .order("created_at", { ascending: false });
       if (!valid || !data) return;
       const list = Array.from(
-        new Map(data.map((g) => [g.challenge_id, g])).values(),
+        new Map(data.map((g) => [g.challenge_id, g])).values()
       );
       saveGroups(list);
-      if (!activeChallengeId && list.length)
+      if (!activeChallengeId && list.length) {
         void loadChallenge(list[0].challenge_id);
-      if (
+      } else if (
         activeChallengeId &&
         list.some((g) => g.challenge_id === activeChallengeId) &&
         !entries.length &&
         !loadingEntries
-      )
+      ) {
         void loadChallenge(activeChallengeId);
+      }
     })();
     return () => {
       valid = false;
     };
-  }, [userId, activeChallengeId, loadChallenge, supabase]);
+  }, [userId, activeChallengeId, entries.length, loadingEntries, loadChallenge, supabase]);
 
   async function createGroupChallenge() {
     if (!userId || !title.trim()) return;
@@ -339,15 +336,27 @@ function ChallengesContent() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <PageHeader
-          title="Competitions"
-          subtitle="Set your goals, share proof and vote on each commitment."
-          rightSlot={
-            <Link className="text-hf-primary font-semibold" href="/feed">
-              Feed →
-            </Link>
-          }
-        />
+        <header className="mb-8 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="inline-flex items-center gap-2 text-3xl font-bold tracking-tight text-hf-text">
+              Competitions
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+              />
+            </h1>
+            <p className="mt-1 text-sm text-hf-secondary">
+              Set your goals, share proof and vote on each commitment.
+            </p>
+          </div>
+
+          <Link
+            href="/feed"
+            className="shrink-0 whitespace-nowrap pt-1 text-sm font-semibold text-hf-primary hover:opacity-80"
+          >
+            Feed →
+          </Link>
+        </header>
 
         {error && (
           <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-3.5 text-sm text-[var(--hf-danger)]">
@@ -377,6 +386,7 @@ function ChallengesContent() {
             </select>
           </label>
         )}
+
         {activeChallengeId && (
           <section className="rounded-3xl border border-hf-border bg-hf-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -405,6 +415,7 @@ function ChallengesContent() {
                   people={entries}
                 />
               )}
+
             {loadingEntries ? (
               <p className="mt-4 text-sm text-hf-secondary">Loading...</p>
             ) : entries.length === 0 ? (
@@ -438,6 +449,7 @@ function ChallengesContent() {
                 ))}
               </div>
             )}
+
             {userId && entries.some((entry) => entry.user_id === userId) && (
               <PeerReview
                 key={activeChallengeId + userId}
@@ -448,6 +460,7 @@ function ChallengesContent() {
             )}
           </section>
         )}
+
         <details
           className="my-5"
           key={groups.length ? "joined" : "first"}
@@ -456,7 +469,6 @@ function ChallengesContent() {
           <summary className="mb-3 font-semibold text-hf-primary">
             Create or join a group
           </summary>
-          {/* Optional Group Challenge Creator & Joiner */}
           <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-hf-primary" />
@@ -507,11 +519,11 @@ function ChallengesContent() {
             </div>
           </section>
         </details>
+
         <details>
           <summary className="mb-3 text-hf-secondary">
             Friends’ activity
-          </summary>{" "}
-          {/* Friend Streak Leaderboard */}
+          </summary>
           <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
