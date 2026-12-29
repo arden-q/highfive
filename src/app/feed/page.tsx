@@ -154,22 +154,22 @@ export default function FeedPage() {
     const [proofsRes, reactionsRes, commentsRes] = await Promise.all([
       goalIds.length > 0
         ? supabase
-          .from("goal_proofs")
-          .select("id, goal_id, storage_path, media_type")
-          .in("goal_id", goalIds)
+            .from("goal_proofs")
+            .select("id, goal_id, storage_path, media_type")
+            .in("goal_id", goalIds)
         : Promise.resolve({ data: [] }),
       postIds.length > 0
         ? supabase
-          .from("post_highfives")
-          .select("post_id, user_id")
-          .in("post_id", postIds)
+            .from("post_highfives")
+            .select("post_id, user_id")
+            .in("post_id", postIds)
         : Promise.resolve({ data: [] }),
       postIds.length > 0
         ? supabase
-          .from("post_comments")
-          .select("id, post_id, user_id, content, created_at")
-          .in("post_id", postIds)
-          .order("created_at", { ascending: true })
+            .from("post_comments")
+            .select("id, post_id, user_id, content, created_at")
+            .in("post_id", postIds)
+            .order("created_at", { ascending: true })
         : Promise.resolve({ data: [] }),
     ]);
 
@@ -185,9 +185,9 @@ export default function FeedPage() {
     const profilesRes =
       allProfileIds.length > 0
         ? await supabase
-          .from("profiles")
-          .select("id, display_name, username, avatar_url, focusing_until, focusing_label")
-          .in("id", allProfileIds)
+            .from("profiles")
+            .select("id, display_name, username, avatar_url, focusing_until, focusing_label")
+            .in("id", allProfileIds)
         : { data: [] };
 
     const profileMap: Record<string, Profile> = {};
@@ -393,11 +393,14 @@ export default function FeedPage() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <header className="mb-8 flex items-center justify-between gap-4">
+        <header className="mb-8 flex flex-col gap-3 border-b border-hf-border pb-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="inline-flex items-center gap-2 text-3xl font-bold tracking-tight text-hf-text">
               Feed
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary" />
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+              />
             </h1>
             <p className="mt-1 text-sm text-hf-secondary">
               Completed competition goals from you and your friends.
@@ -406,7 +409,7 @@ export default function FeedPage() {
 
           <Link
             href="/challenges"
-            className="whitespace-nowrap shrink-0 rounded-full border border-hf-border bg-hf-surface px-4 py-2 text-xs font-semibold text-hf-primary transition hover:bg-hf-surface-hover"
+            className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-hf-border bg-hf-card px-4 py-2 text-xs font-semibold text-hf-primary transition hover:bg-hf-surface"
           >
             Competitions →
           </Link>
@@ -424,7 +427,10 @@ export default function FeedPage() {
           </div>
         ) : posts.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-hf-border bg-hf-card p-10 text-center">
-            <span className="mx-auto inline-block h-3 w-3 rounded-full bg-hf-primary" />
+            <span
+              aria-hidden="true"
+              className="mx-auto inline-block h-3 w-3 rounded-full bg-hf-primary"
+            />
             <h2 className="mt-3 font-bold text-hf-text">No wins posted yet</h2>
             <p className="mt-1 text-sm text-hf-secondary">
               Complete a competition goal with proof or follow friends to see
@@ -475,7 +481,10 @@ export default function FeedPage() {
                           </p>
                           {focusMinsLeft !== null && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-hf-surface px-2.5 py-0.5 text-[11px] font-semibold text-hf-primary">
-                              <span className="h-1.5 w-1.5 rounded-full bg-hf-primary" />
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-hf-primary"
+                              />
                               Focusing · {focusMinsLeft}m left
                             </span>
                           )}
@@ -560,7 +569,7 @@ export default function FeedPage() {
                                 </a>
                               ) : (
                                 <p className="rounded-xl bg-hf-surface px-3 py-2 text-xs text-hf-secondary">
-                                  Could not render HEIC in this browser.
+                                  Could not render HEIC inline in this browser.
                                 </p>
                               )
                             ) : (
@@ -576,7 +585,7 @@ export default function FeedPage() {
                               rel="noreferrer"
                               className="inline-block text-xs font-semibold text-hf-primary hover:underline"
                             >
-                              {isHeic ? "Open original HEIC →" : "Open full proof →"}
+                              {isHeic ? "Open original HEIC proof →" : "Open full proof →"}
                             </a>
                           </div>
                         );
@@ -589,14 +598,17 @@ export default function FeedPage() {
                     <button
                       type="button"
                       onClick={() => toggleHighfive(post.id)}
-                      className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${reacted
+                      className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                        reacted
                           ? "bg-hf-primary text-white"
                           : "bg-hf-surface text-hf-secondary hover:bg-hf-surface-hover hover:text-hf-text"
-                        }`}
+                      }`}
                     >
                       <span
-                        className={`h-2 w-2 rounded-full ${reacted ? "bg-white" : "bg-hf-primary"
-                          }`}
+                        aria-hidden="true"
+                        className={`h-2 w-2 rounded-full ${
+                          reacted ? "bg-white" : "bg-hf-primary"
+                        }`}
                       />
                       {count} {count === 1 ? "Highfive" : "Highfives"}
                     </button>
