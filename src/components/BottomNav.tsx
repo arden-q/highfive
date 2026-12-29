@@ -3,11 +3,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Newspaper, Timer, Users, UserRound } from "lucide-react";
+import { Target, Newspaper, Timer, Users, UserRound } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/feed", label: "Feed", icon: Newspaper },
-  { href: "/goals", label: "Goals", icon: House },
+  { href: "/goals", label: "Goals", icon: Target },
   { href: "/focus", label: "Focus", icon: Timer },
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/profile", label: "Profile", icon: UserRound },
