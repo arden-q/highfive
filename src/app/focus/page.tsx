@@ -188,23 +188,15 @@ function FocusTimerContent() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-xl">
-        <PageHeader title="Focus" />
-
-        <section className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-hf-primary">
-            {goalTitle ? "Focusing on goal" : "Focus space"}
-          </p>
-
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-hf-text">
-            {goalTitle || "One thing at a time."}
-          </h2>
-
-          <p className="mt-2 text-sm text-hf-secondary">
-            {goalTitle
-              ? `Finish this ${customMinutes}-minute session to record focus proof.`
-              : "Pick any duration and give yourself uninterrupted time to concentrate."}
-          </p>
-        </section>
+        <header className="mb-10 flex items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-2 text-xl font-bold text-hf-text">
+            highfive
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
+            />
+          </span>
+        </header>
 
         <section className="mt-8 rounded-3xl border border-hf-border bg-hf-card p-7 text-center sm:p-10">
           {/* Custom duration selector */}
