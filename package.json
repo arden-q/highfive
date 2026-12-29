@@ -6,9 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "preview": "vite build --config mobile/vite.config.mjs --mode demo",
+    "ios": "vite build --config mobile/vite.config.mjs && cap sync ios",
+    "test": "tsc --noEmit && node tests/permissions.mjs && node tests/review.mjs && node tests/multi.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "^1.96.0",
@@ -17,13 +24,18 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

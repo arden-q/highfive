@@ -304,6 +304,8 @@ export default function FeedPage() {
               aria-hidden="true"
               className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
             />
+          <Link href="/friends" className="ml-auto text-sm font-semibold text-hf-primary">Friends</Link>
+          <Link href="/profile" className="text-sm font-semibold text-hf-primary">Profile</Link>
           </div>
           <p className="mt-1 text-sm text-hf-secondary">
             Wins and live focus from you and your friends.

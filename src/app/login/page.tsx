@@ -32,7 +32,7 @@ export default function LoginPage() {
           await ensureStarterFollows(supabase, data.user.id);
         }
 
-        window.location.href = "/";
+        window.location.href = location.protocol === "capacitor:" ? "#/today" : "/";
   }
 
   return (

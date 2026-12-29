@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LogOut, Pencil, Sparkles, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
+import { compressImageFile } from "@/lib/compressImage";
 import PageHeader from "@/components/PageHeader";
 
 type Profile = {
@@ -44,6 +45,7 @@ export default function ProfilePage() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
+  const [avatar, setAvatar] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<"Posts" | "Wins" | "About">("Posts");
   const [loading, setLoading] = useState(true);
@@ -228,18 +230,39 @@ export default function ProfilePage() {
     setError("");
     setMessage("");
 
+    let uploadedPath = "";
+    let avatarUrl = profile.avatar_url;
+    if (avatar) {
+      try {
+        const file = await compressImageFile(avatar, 640, 0.85);
+        const extension = ({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as Record<string,string>)[file.type];
+        if (!extension || file.size > 5 * 1024 * 1024) throw Error();
+        const path = `${profile.id}/${crypto.randomUUID()}.${extension}`;
+        const bucket = supabase.storage.from("avatars");
+        const upload = await bucket.upload(path, file, {contentType:file.type, upsert:false});
+        if (upload.error) throw Error();
+        uploadedPath = path;
+        avatarUrl = bucket.getPublicUrl(path).data.publicUrl;
+      } catch {
+        setError("Couldn’t upload your picture. Use a JPG, PNG or WebP under 5 MB and check avatar storage access.");
+        setSaving(false);
+        return;
+      }
+    }
     const { data, error: saveError } = await supabase
       .from("profiles")
       .update({
         display_name: safeName,
         username: safeUsername,
         bio: safeBio || null,
+        ...(uploadedPath ? {avatar_url: avatarUrl} : {}),
       })
       .eq("id", profile.id)
       .select("id, username, display_name, bio, avatar_url")
       .single();
 
     if (saveError) {
+      if (uploadedPath && saveError.code) await supabase.storage.from("avatars").remove([uploadedPath]);
       setError(saveError.message);
       setSaving(false);
       return;
@@ -247,6 +270,13 @@ export default function ProfilePage() {
 
     const updatedProfile = data as Profile;
     setProfile(updatedProfile);
+    setAvatar(null);
+    if (uploadedPath && profile.avatar_url) {
+      const bucket = supabase.storage.from("avatars");
+      const base = bucket.getPublicUrl(profile.id + "/").data.publicUrl;
+      const old = profile.avatar_url.startsWith(base) ? profile.avatar_url.slice(base.length) : "";
+      if (/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(old)) await bucket.remove([profile.id + "/" + old]);
+    }
     setName(updatedProfile.display_name ?? "");
     setUsername(updatedProfile.username ?? "");
     setBio(updatedProfile.bio ?? "");
@@ -290,12 +320,13 @@ export default function ProfilePage() {
     setBio(profile.bio ?? "");
     setError("");
     setMessage("");
+    setAvatar(null);
     setEditing(true);
   }
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    window.location.href = "/login";
+    window.location.href = location.protocol === "capacitor:" ? "#/login" : "/login";
   }
 
   if (loading) {
@@ -671,7 +702,7 @@ export default function ProfilePage() {
             }}
           >
             <div
-              className="w-full max-w-md rounded-3xl border border-hf-border bg-hf-card p-6 shadow-xl"
+              className="max-h-[85dvh] overflow-y-auto w-full max-w-md rounded-3xl border border-hf-border bg-hf-card p-6 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-5 flex items-center justify-between">
@@ -689,6 +720,10 @@ export default function ProfilePage() {
                 </button>
               </div>
 
+              <label className="mb-4 block text-sm text-hf-secondary">
+                Public profile photo
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving} className="mt-2 block w-full text-sm text-hf-primary" onChange={e=>setAvatar(e.target.files?.[0]??null)} />
+              </label>
               <label className="mb-1 block text-xs font-semibold text-hf-secondary">
                 Display name
               </label>

@@ -1,0 +1,261 @@
+.rounds {
+  max-width: 510px;
+  margin: auto;
+  padding: 22px 18px calc(110px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.rounds :is(.split, .entry, .edit, .dates) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rounds .split {
+  justify-content: space-between;
+}
+.rounds h1 {
+  font-size: clamp(23px, 7vw, 29px);
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.rounds h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.6px;
+  font-weight: 650;
+  margin-top: 5px;
+}
+.rounds h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.rounds button,
+.rounds .attach {
+  min-height: 42px;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rounds button:disabled {
+  opacity: 0.45;
+}
+.rounds .sub,
+.rounds .attach {
+  padding: 0 12px;
+  background: var(--hf-surface);
+  color: var(--hf-primary);
+}
+.rounds .link {
+  color: var(--hf-primary);
+}
+.rounds .primary {
+  background: #65b0ff;
+  color: #06152a;
+  min-height: 50px;
+  font-size: 15px;
+}
+.rounds .banner {
+  padding: 10px 18px 18px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 92% -20%, #276cbb, transparent 70%),
+    linear-gradient(120deg, #173d6e, #0b2448);
+  color: white;
+}
+.rounds .banner span {
+  font-size: 13px;
+  color: #cee5ff;
+}
+.rounds .banner h2 {
+  font-size: 24px;
+  margin: 3px 0 5px;
+}
+.rounds ol {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.rounds ol:before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 9%;
+  right: 9%;
+  height: 1px;
+  background: #ffffff44;
+  z-index: -1;
+}
+.rounds li {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 12px;
+  min-width: 44px;
+  color: #c6defa;
+}
+.rounds b {
+  display: grid;
+  place-items: center;
+  background: var(--hf-surface);
+  color: var(--hf-primary);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+.rounds li b {
+  background: #183e69;
+  color: white;
+  border: 1px solid #ffffff33;
+}
+.rounds .lit b {
+  background: #93ceff;
+  color: #0c2644;
+}
+.rounds .lit {
+  font-weight: 650;
+  color: white;
+}
+.rounds article {
+  background: var(--hf-card);
+  border: 1px solid var(--hf-border);
+  padding: 16px;
+  border-radius: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.rounds label {
+  font-size: 13px;
+  font-weight: 570;
+}
+.rounds :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  background: var(--hf-surface);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  padding: 11px;
+  border-radius: 12px;
+  color: var(--hf-text);
+}
+.rounds input:not([type="checkbox"]) {
+  margin-top: 7px;
+  min-height: 44px;
+}
+.rounds .dates label {
+  flex: 1;
+  min-width: 0;
+}
+.rounds .dates input[type="date"] {
+  font-size: 14px;
+  padding: 8px 3px;
+  appearance: none;
+}
+.rounds .switches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--hf-surface);
+  border-radius: 14px;
+  padding: 4px;
+  gap: 2px;
+}
+.rounds .switches button {
+  font-size: 13px;
+  color: var(--hf-text-secondary);
+}
+.rounds .switches button[aria-pressed="true"] {
+  background: #65b0ff;
+  color: #061627;
+}
+.rounds article.edit {
+  display: flex;
+  padding: 12px;
+}
+.rounds .edit textarea {
+  background: none;
+  resize: vertical;
+  flex: 1;
+  padding: 3px;
+}
+.rounds .edit button {
+  color: var(--hf-muted-icon);
+  width: 32px;
+  font-size: 23px;
+}
+.rounds p,
+.rounds small {
+  color: var(--hf-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rounds small {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.rounds .attach {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.rounds .attach input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rounds .entry {
+  min-height: 36px;
+}
+.rounds input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--hf-primary);
+}
+.rounds img,
+.rounds video {
+  max-width: 100%;
+  max-height: 270px;
+  border-radius: 12px;
+}
+.rounds summary {
+  cursor: pointer;
+  list-style: none;
+}
+.rounds summary::-webkit-details-marker {
+  display: none;
+}
+.rounds details {
+  border-top: 1px solid var(--hf-border);
+  padding-top: 13px;
+}
+.rounds em {
+  font-style: normal;
+  padding: 5px 9px;
+  border-radius: 14px;
+  background: var(--hf-surface);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.rounds .green {
+  color: #57dfbe;
+  background: #139a782a;
+}
+.light .rounds .green {
+  color: #08634b;
+}
+.rounds [role="alert"] {
+  color: var(--hf-danger);
+}

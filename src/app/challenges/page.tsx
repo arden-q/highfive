@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Flame, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
+import MultiRound from "@/components/MultiRound";
+import PeerReview from "@/components/PeerReview";
 import PageHeader from "@/components/PageHeader";
 
 type LeaderboardRow = {
@@ -58,11 +60,14 @@ function ChallengesContent() {
   const joinId = searchParams.get("join");
 
   const [userId, setUserId] = useState<string | null>(null);
+  const [groups, saveGroups] = useState<
+    { title: string; challenge_id: string }[]
+  >([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
   const [title, setTitle] = useState("");
   const [joinCode, setJoinCode] = useState(joinId || "");
   const [activeChallengeId, setActiveChallengeId] = useState<string | null>(
-    joinId
+    joinId,
   );
   const [entries, setEntries] = useState<ChallengeGoal[]>([]);
   const [loadingBoard, setLoadingBoard] = useState(true);
@@ -99,7 +104,7 @@ function ChallengesContent() {
     }
 
     const memberIds = Array.from(
-      new Set([user.id, ...(followRows || []).map((f) => f.following_id)])
+      new Set([user.id, ...(followRows || []).map((f) => f.following_id)]),
     );
 
     const [profilesRes, checkinsRes] = await Promise.all([
@@ -144,7 +149,10 @@ function ChallengesContent() {
         userId: id,
         name: prof?.display_name || prof?.username || "Highfive member",
         username: prof?.username || null,
-        streak: calculateStreak(datesByUser.get(id) || new Set<string>(), today),
+        streak: calculateStreak(
+          datesByUser.get(id) || new Set<string>(),
+          today,
+        ),
         totalCheckins: totalByUser.get(id) || 0,
         isMe: id === user.id,
       };
@@ -204,12 +212,13 @@ function ChallengesContent() {
             profileMap.get(r.user_id)?.username ||
             "Member",
           username: profileMap.get(r.user_id)?.username || null,
-        }))
+        })),
       );
       setActiveChallengeId(challengeId);
+      setJoinCode(challengeId);
       setLoadingEntries(false);
     },
-    [supabase]
+    [supabase],
   );
 
   useEffect(() => {
@@ -217,8 +226,35 @@ function ChallengesContent() {
   }, [loadLeaderboard]);
 
   useEffect(() => {
-    if (joinId) loadChallenge(joinId);
-  }, [joinId, loadChallenge]);
+    if (!userId) return;
+    let valid = true;
+    void (async () => {
+      const { data } = await supabase
+        .from("goals")
+        .select("title,challenge_id")
+        .eq("user_id", userId)
+        .eq("goal_type", "competition")
+        .not("challenge_id", "is", null)
+        .order("created_at", { ascending: false });
+      if (!valid || !data) return;
+      const list = Array.from(
+        new Map(data.map((g) => [g.challenge_id, g])).values(),
+      );
+      saveGroups(list);
+      if (!activeChallengeId && list.length)
+        void loadChallenge(list[0].challenge_id);
+      if (
+        activeChallengeId &&
+        list.some((g) => g.challenge_id === activeChallengeId) &&
+        !entries.length &&
+        !loadingEntries
+      )
+        void loadChallenge(activeChallengeId);
+    })();
+    return () => {
+      valid = false;
+    };
+  }, [userId, activeChallengeId, loadChallenge, supabase]);
 
   async function createGroupChallenge() {
     if (!userId || !title.trim()) return;
@@ -253,6 +289,10 @@ function ChallengesContent() {
     setMessage("");
 
     const code = joinCode.trim();
+    if (groups.some((g) => g.challenge_id === code)) {
+      await loadChallenge(code);
+      return;
+    }
     const { data: existing } = await supabase
       .from("goals")
       .select("id, title")
@@ -277,13 +317,21 @@ function ChallengesContent() {
       return;
     }
 
-    setMessage("Joined group challenge! Upload proof from Dashboard to finish.");
+    setMessage("Joined the group. Open a round to lock your goals.");
     await loadChallenge(code);
   }
 
   function copyInviteLink() {
     if (!activeChallengeId) return;
-    const url = `${window.location.origin}/challenges?join=${activeChallengeId}`;
+    const origin =
+      location.protocol === "capacitor:"
+        ? process.env.NEXT_PUBLIC_SITE_URL
+        : window.location.origin;
+    if (!origin) {
+      setMessage("Share this challenge code: " + activeChallengeId);
+      return;
+    }
+    const url = `${origin}/challenges?join=${activeChallengeId}`;
     navigator.clipboard.writeText(url);
     setMessage("Invite link copied!");
   }
@@ -292,8 +340,13 @@ function ChallengesContent() {
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
         <PageHeader
-          title="Challenges"
-          subtitle="Streak leaderboard with friends plus optional group challenges."
+          title="Competitions"
+          subtitle="Set your goals, share proof and vote on each commitment."
+          rightSlot={
+            <Link className="text-hf-primary font-semibold" href="/feed">
+              Feed →
+            </Link>
+          }
         />
 
         {error && (
@@ -307,117 +360,23 @@ function ChallengesContent() {
           </p>
         )}
 
-        {/* Friend Streak Leaderboard */}
-        <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-hf-primary" />
-              <h2 className="text-base font-bold text-hf-text">
-                Streak leaderboard
-              </h2>
-            </div>
-            <Link
-              href="/friends"
-              className="text-xs font-semibold text-hf-primary hover:underline"
+        {groups.length > 0 && (
+          <label className="mb-4 block text-sm text-hf-secondary">
+            Your groups
+            <select
+              className="mt-2 w-full rounded-xl bg-hf-surface p-3 text-hf-text"
+              value={activeChallengeId || ""}
+              disabled={loadingEntries}
+              onChange={(e) => void loadChallenge(e.target.value)}
             >
-              Manage friends →
-            </Link>
-          </div>
-
-          {loadingBoard ? (
-            <p className="py-4 text-sm text-hf-secondary">
-              Loading leaderboard...
-            </p>
-          ) : !userId ? (
-            <p className="py-4 text-sm text-hf-secondary">
-              Sign in to see your streak and compare with friends.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {leaderboard.map((row, idx) => (
-                <div
-                  key={row.userId}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="w-5 text-xs font-bold text-hf-secondary">
-                      #{idx + 1}
-                    </span>
-                    <Link
-                      href={row.isMe ? "/profile" : `/profile/${row.userId}`}
-                      className="truncate font-semibold text-hf-text hover:underline"
-                    >
-                      {row.name}
-                      {row.isMe ? " (You)" : ""}
-                    </Link>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="text-xs text-hf-secondary">
-                      {row.totalCheckins} check-ins
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-hf-card px-3 py-1 text-xs font-bold text-hf-primary">
-                      <Flame className="h-3.5 w-3.5" />
-                      {row.streak}d
-                    </span>
-                  </div>
-                </div>
+              {groups.map((g) => (
+                <option key={g.challenge_id} value={g.challenge_id}>
+                  {g.title}
+                </option>
               ))}
-            </div>
-          )}
-        </section>
-
-        {/* Optional Group Challenge Creator & Joiner */}
-        <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-hf-primary" />
-            <h2 className="text-base font-bold text-hf-text">
-              Start a group challenge
-            </h2>
-          </div>
-          <p className="mt-1 text-xs text-hf-secondary">
-            Create an open challenge code anyone with the link can join.
-          </p>
-          <div className="mt-3 flex gap-2">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., 7-day study & proof run"
-              className="flex-1 rounded-xl border border-hf-border bg-hf-surface px-4 py-2.5 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
-            />
-            <button
-              type="button"
-              onClick={createGroupChallenge}
-              disabled={!title.trim() || !userId}
-              className="rounded-xl bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
-            >
-              Create
-            </button>
-          </div>
-        </section>
-
-        <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
-          <h2 className="text-base font-bold text-hf-text">
-            Join a group challenge
-          </h2>
-          <div className="mt-3 flex gap-2">
-            <input
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              placeholder="Paste challenge code..."
-              className="flex-1 rounded-xl border border-hf-border bg-hf-surface px-4 py-2.5 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
-            />
-            <button
-              type="button"
-              onClick={joinGroupChallenge}
-              disabled={!joinCode.trim() || !userId}
-              className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-hf-deep hover:bg-hf-surface-hover disabled:opacity-50"
-            >
-              Join
-            </button>
-          </div>
-        </section>
-
+            </select>
+          </label>
+        )}
         {activeChallengeId && (
           <section className="rounded-3xl border border-hf-border bg-hf-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -436,6 +395,16 @@ function ChallengesContent() {
               Code: {activeChallengeId}
             </p>
 
+            {userId &&
+              !loadingEntries &&
+              entries.some((entry) => entry.user_id === userId) && (
+                <MultiRound
+                  key={activeChallengeId + userId}
+                  code={activeChallengeId}
+                  me={userId}
+                  people={entries}
+                />
+              )}
             {loadingEntries ? (
               <p className="mt-4 text-sm text-hf-secondary">Loading...</p>
             ) : entries.length === 0 ? (
@@ -469,8 +438,139 @@ function ChallengesContent() {
                 ))}
               </div>
             )}
+            {userId && entries.some((entry) => entry.user_id === userId) && (
+              <PeerReview
+                key={activeChallengeId + userId}
+                code={activeChallengeId}
+                me={userId}
+                people={entries}
+              />
+            )}
           </section>
         )}
+        <details
+          className="my-5"
+          key={groups.length ? "joined" : "first"}
+          open={groups.length === 0}
+        >
+          <summary className="mb-3 font-semibold text-hf-primary">
+            Create or join a group
+          </summary>
+          {/* Optional Group Challenge Creator & Joiner */}
+          <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-hf-primary" />
+              <h2 className="text-base font-bold text-hf-text">
+                Start a group challenge
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-hf-secondary">
+              Create an open challenge code anyone with the link can join.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., 7-day study & proof run"
+                className="flex-1 rounded-xl border border-hf-border bg-hf-surface px-4 py-2.5 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+              />
+              <button
+                type="button"
+                onClick={createGroupChallenge}
+                disabled={!title.trim() || !userId}
+                className="rounded-xl bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
+              >
+                Create
+              </button>
+            </div>
+          </section>
+
+          <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
+            <h2 className="text-base font-bold text-hf-text">
+              Join a group challenge
+            </h2>
+            <div className="mt-3 flex gap-2">
+              <input
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value)}
+                placeholder="Paste challenge code..."
+                className="flex-1 rounded-xl border border-hf-border bg-hf-surface px-4 py-2.5 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+              />
+              <button
+                type="button"
+                onClick={joinGroupChallenge}
+                disabled={!joinCode.trim() || !userId}
+                className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-hf-deep hover:bg-hf-surface-hover disabled:opacity-50"
+              >
+                Join
+              </button>
+            </div>
+          </section>
+        </details>
+        <details>
+          <summary className="mb-3 text-hf-secondary">
+            Friends’ activity
+          </summary>{" "}
+          {/* Friend Streak Leaderboard */}
+          <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-hf-primary" />
+                <h2 className="text-base font-bold text-hf-text">
+                  Streak leaderboard
+                </h2>
+              </div>
+              <Link
+                href="/friends"
+                className="text-xs font-semibold text-hf-primary hover:underline"
+              >
+                Manage friends →
+              </Link>
+            </div>
+
+            {loadingBoard ? (
+              <p className="py-4 text-sm text-hf-secondary">
+                Loading leaderboard...
+              </p>
+            ) : !userId ? (
+              <p className="py-4 text-sm text-hf-secondary">
+                Sign in to see your streak and compare with friends.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {leaderboard.map((row, idx) => (
+                  <div
+                    key={row.userId}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="w-5 text-xs font-bold text-hf-secondary">
+                        #{idx + 1}
+                      </span>
+                      <Link
+                        href={row.isMe ? "/profile" : `/profile/${row.userId}`}
+                        className="truncate font-semibold text-hf-text hover:underline"
+                      >
+                        {row.name}
+                        {row.isMe ? " (You)" : ""}
+                      </Link>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="text-xs text-hf-secondary">
+                        {row.totalCheckins} check-ins
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-hf-card px-3 py-1 text-xs font-bold text-hf-primary">
+                        <Flame className="h-3.5 w-3.5" />
+                        {row.streak}d
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </details>
       </div>
     </main>
   );

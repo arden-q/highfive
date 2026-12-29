@@ -1,0 +1,6 @@
+{
+  "appId": "app.highfive.daily",
+  "appName": "Highfive",
+  "webDir": "dist",
+  "ios": { "contentInset": "never", "backgroundColor": "#060b14" }
+}

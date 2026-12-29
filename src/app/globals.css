@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --font-geist-sans: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
   /* Dark Navy Theme (DEFAULT) */
   --hf-bg: #060b14;
   --hf-card: #0e192b;
@@ -56,10 +58,8 @@
 }
 
 html,
-
-html,
 body {
-  touch-action: pan-x pan-y;
+  touch-action: manipulation;
 }
 
 body {
@@ -78,3 +78,8 @@ input[type="checkbox"],
 input[type="file"] {
   cursor: pointer;
 }
+
+body > main:not(.daily-status){padding-top:calc(2rem + env(safe-area-inset-top))}
+@source "../../mobile";
+#root > main {padding-top:calc(2rem + env(safe-area-inset-top))}
+@source "../";

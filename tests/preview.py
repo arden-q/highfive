@@ -1,0 +1,56 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as p:
+ b=p.chromium.launch(**({'executable_path':os.environ['CHROME']} if 'CHROME' in os.environ else {}))
+ page=b.new_page()
+ page.set_default_timeout(3000)
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto(Path('preview/index.html').resolve().as_uri())
+ def click(t):page.get_by_text(t,exact=True).first.click()
+ for w in [320,375,393,430]:
+  page.set_viewport_size({'width':w,'height':852})
+  page.wait_for_selector('.hero')
+  assert page.locator('nav').bounding_box()['y']<852
+  assert page.evaluate('document.body.scrollWidth<=innerWidth')
+  click('Add task')
+  assert page.locator('dialog').evaluate('d=>d.scrollWidth<=d.clientWidth')
+  page.get_by_role('button',name='Close').click()
+ click('Journal')
+ click('Write a thought')
+ page.get_by_label('Journal entry').fill('Private example')
+ click('Done')
+ click('Compete')
+ page.get_by_role("heading",name="Competitions").wait_for()
+ assert 'Private example' not in page.locator('body').inner_text()
+ click('Custom')
+ page.get_by_label('End date').fill('2030-12-31')
+ click('＋ Add goal')
+ page.get_by_label('Goal 3',exact=True).fill('Learn scales')
+ click('Review 3 goals →')
+ click('Lock goals & start')
+ page.get_by_label('Proof for goal 1',exact=True).fill('Practiced three times')
+ page.get_by_label('Attach proof for goal 2').set_input_files('public/icon-192x192.png')
+ assert not page.get_by_role('button',name='Submit proof').is_enabled()
+ page.get_by_role('checkbox').last.check()
+ click('Submit proof & vote →')
+ for i,v in enumerate(['Met','Missed','Abstain','Met']):
+  page.get_by_role('button',name=v,exact=True).nth(i).click()
+ click('Close voting & see results')
+ page.get_by_text('2 of 3 goals met').wait_for()
+ click('Repeat for next period →')
+ assert page.get_by_label('Goal 3',exact=True).input_value()=='Learn scales'
+ click('Focus')
+ click('Start')
+ click('Pause')
+ click('Journal')
+ click('Private example')
+ click('Done')
+ click('Today')
+ page.get_by_role('link',name='Settings').click()
+ page.get_by_text('Light Mode',exact=True).first.click()
+ click('Today')
+ page.wait_for_selector('.hf.light')
+ assert not errors,errors
+ print('Preview passed at four widths, including theme, focus and journal navigation')

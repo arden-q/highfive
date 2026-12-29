@@ -3,14 +3,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Target, Newspaper, Timer, Users, UserRound } from "lucide-react";
+import { Trophy, Target, Timer, Sun, BookOpen } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/feed", label: "Feed", icon: Newspaper },
+  { href: "/today", label: "Today", icon: Sun },
   { href: "/goals", label: "Goals", icon: Target },
   { href: "/focus", label: "Focus", icon: Timer },
-  { href: "/friends", label: "Friends", icon: Users },
-  { href: "/profile", label: "Profile", icon: UserRound },
+  { href: "/challenges", label: "Compete", icon: Trophy },
+  { href: "/journal", label: "Journal", icon: BookOpen },
 ];
 
 function BottomNavInner() {
@@ -23,6 +23,7 @@ function BottomNavInner() {
   return (
     <nav
       aria-label="Primary navigation"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       className="fixed bottom-0 left-0 right-0 z-50 border-t border-hf-border bg-[var(--hf-nav-bg)] backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-2xl items-center justify-around px-2 py-2">
