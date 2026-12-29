@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { House, Newspaper, Timer, Users, UserRound } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/goals", label: "Home", icon: House },
   { href: "/feed", label: "Feed", icon: Newspaper },
   { href: "/focus", label: "Focus", icon: Timer },
   { href: "/friends", label: "Friends", icon: Users },
