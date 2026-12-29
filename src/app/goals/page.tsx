@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Timer,
-  TrendingUp,
-  Plus,
-  Settings,
-} from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { compressImageFile } from "@/lib/compressImage";
 import PersonalGoalModal from "@/components/PersonalGoalModal";
@@ -712,128 +707,85 @@ export default function Home() {
   const selectedGoal = goals.find((g) => g.id === selectedGoalId) || null;
 
   return (
-
-    <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
+    <main className="min-h-screen bg-hf-bg px-5 py-7 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <header className="mb-6 flex items-center justify-between gap-3">
           <div>
             <HighfiveLogo size={24} />
             <p className="mt-1 text-sm text-hf-secondary">
-              Build toward something meaningful.
+              Long-term goals, milestones, and consistency.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <a
-              href="/challenges"
-              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-            >
-              Challenges
-            </a>
-            <a
-              href="/activity"
-              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-            >
-              Activity
-            </a>
-            <a
-              href="/profile"
-              className="rounded-full border border-hf-border bg-hf-card px-3 py-1.5 text-xs font-semibold text-hf-text whitespace-nowrap shrink-0 hover:bg-hf-surface"
-            >
-              Profile
-            </a>
-            <a
-              href="/settings"
-              aria-label="Settings"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hf-border bg-hf-surface text-hf-primary whitespace-nowrap shrink-0 hover:bg-hf-surface-hover"
-            >
-              <Settings className="h-4 w-4" />
-            </a>
-          </div>
+          <a
+            href="/settings"
+            aria-label="Settings"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hf-border bg-hf-card text-hf-primary hover:bg-hf-surface"
+          >
+            <Settings className="h-4 w-4" />
+          </a>
         </header>
 
-        {/* Focus Space & Daily Progress */}
-        <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <a
-            href="/focus"
-            className="flex items-center justify-between rounded-3xl bg-gradient-to-br from-[#1b3a63] to-[#0f213a] p-6 text-white transition hover:from-[#224778] hover:to-[#132948]"
-          >
+        {/* Compact Rhythm & Progress Strip */}
+        <section className="mb-7 rounded-3xl border border-hf-border bg-hf-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold tracking-tight">
-                Ready to concentrate?
-              </h2>
-              <p className="mt-1 text-sm text-[#c5e1ff]">
-                Start a 25-minute focus session.
-              </p>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-[#c5e1ff]">
-              <Timer className="h-6 w-6" />
-            </div>
-          </a>
-
-          <section className="flex flex-col justify-between rounded-3xl border border-hf-border bg-hf-card p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-5xl font-bold tracking-tight tabular-nums text-hf-text">
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-3xl font-bold tracking-tight tabular-nums text-hf-text">
                   {progress}%
-                </h2>
-                <p className="mt-1 text-sm text-hf-secondary">
-                  {activeCheckedCount} of {activeGoals.length} active goals
-                  checked in
+                </span>
+                <span className="text-xs font-medium text-hf-secondary">
+                  {activeCheckedCount}/{activeGoals.length} active checked in
+                </span>
+              </div>
+              <div className="mt-2 h-2 w-48 max-w-full overflow-hidden rounded-full bg-hf-surface">
+                <div
+                  className="h-full rounded-full bg-hf-primary transition-all duration-300"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-5 text-right">
+              <div>
+                <p className="text-[11px] font-medium text-hf-secondary">
+                  Streak
+                </p>
+                <p className="text-lg font-bold tabular-nums text-hf-text">
+                  {streak}d
                 </p>
               </div>
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-hf-surface text-hf-primary">
-                <TrendingUp className="h-5 w-5" />
+              <div className="h-7 w-px bg-hf-border" />
+              <div>
+                <p className="text-[11px] font-medium text-hf-secondary">
+                  Today
+                </p>
+                <p className="text-lg font-bold tabular-nums text-hf-text">
+                  {activeCheckedCount}/{activeGoals.length}
+                </p>
               </div>
             </div>
-
-            <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-hf-surface">
-              <div
-                className="h-full rounded-full bg-hf-primary transition-all duration-300"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </section>
-        </div>
-
-        {/* Streak & Today's Check-ins */}
-        <section className="mb-6 grid grid-cols-2 divide-x divide-hf-border rounded-3xl border border-hf-border bg-hf-card py-4">
-          <div className="px-5 text-center">
-            <p className="text-xs font-medium text-hf-secondary">
-              Current streak
-            </p>
-            <p className="mt-1 text-2xl font-bold text-hf-text">{streak}d</p>
           </div>
-          <div className="px-5 text-center">
-            <p className="text-xs font-medium text-hf-secondary">
-              Today&apos;s check-ins
-            </p>
-            <p className="mt-1 text-2xl font-bold text-hf-text">
-              {activeCheckedCount}/{activeGoals.length}
-            </p>
-          </div>
-        </section>
 
-        {/* Weekly Activity */}
-        <section className="mb-7 rounded-3xl border border-hf-border bg-hf-card p-5">
-          <h2 className="font-bold text-hf-text">Your week</h2>
-          <p className="mt-1 text-sm text-hf-secondary">
-            Weekly consistency is tracked separately from milestone progress.
-          </p>
-          <div className="mt-5 grid grid-cols-7 gap-2">
-            {weeklyActivity.map((day) => (
-              <div key={day.date} className="text-center">
-                <p className="mb-2 text-xs text-hf-secondary">{day.label}</p>
-                <div
-                  className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${day.active
-                    ? "bg-hf-primary text-white"
-                    : "bg-hf-surface text-hf-secondary"
+          <div className="mt-4 border-t border-hf-border pt-4">
+            <div className="grid grid-cols-7 gap-2">
+              {weeklyActivity.map((day) => (
+                <div key={day.date} className="text-center">
+                  <p className="mb-1.5 text-[11px] text-hf-secondary">
+                    {day.label}
+                  </p>
+                  <div
+                    className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs transition ${
+                      day.active
+                        ? "bg-hf-primary text-white"
+                        : "bg-hf-surface text-hf-secondary"
                     }`}
-                >
-                  {day.active ? "✓" : "·"}
+                  >
+                    {day.active ? "✓" : "·"}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </section>
 
@@ -843,13 +795,13 @@ export default function Home() {
             <div>
               <h2 className="text-xl font-bold text-hf-text">Your goals</h2>
               <p className="text-sm text-hf-secondary">
-                Click any personal goal to view or edit its journey.
+                Tap a personal goal to open its milestones and notes.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-hf-primary px-4 py-2 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:bg-hf-primary-hover"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-hf-primary px-4 py-2 text-sm font-semibold text-white whitespace-nowrap hover:bg-hf-primary-hover"
             >
               <Plus className="h-4 w-4" />
               <span>Add goal</span>
@@ -947,12 +899,13 @@ export default function Home() {
                                 <div
                                   key={m.id}
                                   title={m.title}
-                                  className={`h-2 flex-1 rounded-full transition-all duration-500 ease-out ${m.status === "completed"
-                                    ? "bg-hf-primary"
-                                    : m.status === "in_progress"
-                                      ? "bg-hf-deep/70"
-                                      : "bg-hf-surface"
-                                    }`}
+                                  className={`h-2 flex-1 rounded-full transition-all duration-500 ease-out ${
+                                    m.status === "completed"
+                                      ? "bg-hf-primary"
+                                      : m.status === "in_progress"
+                                        ? "bg-hf-deep/70"
+                                        : "bg-hf-surface"
+                                  }`}
                                 />
                               ))}
                             </div>
@@ -993,10 +946,11 @@ export default function Home() {
                           type="button"
                           onClick={() => checkIn(goal.id)}
                           disabled={busy || checkedIn || !today}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${checkedIn
-                            ? "bg-hf-surface text-hf-secondary"
-                            : "bg-hf-primary text-white hover:bg-hf-primary-hover"
-                            } disabled:opacity-70`}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                            checkedIn
+                              ? "bg-hf-surface text-hf-secondary"
+                              : "bg-hf-primary text-white hover:bg-hf-primary-hover"
+                          } disabled:opacity-70`}
                         >
                           {checkedIn
                             ? "✓ Worked on today"
@@ -1029,20 +983,22 @@ export default function Home() {
                         onClick={() => toggleGoal(goal)}
                         disabled={busy}
                         aria-label="Toggle goal completion"
-                        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${goal.is_completed
-                          ? "border-hf-primary bg-hf-primary text-white"
-                          : "border-hf-border"
-                          }`}
+                        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
+                          goal.is_completed
+                            ? "border-hf-primary bg-hf-primary text-white"
+                            : "border-hf-border"
+                        }`}
                       >
                         {goal.is_completed ? "✓" : ""}
                       </button>
 
                       <div className="min-w-0 flex-1">
                         <h3
-                          className={`font-semibold ${goal.is_completed
-                            ? "text-hf-secondary line-through"
-                            : "text-hf-text"
-                            }`}
+                          className={`font-semibold ${
+                            goal.is_completed
+                              ? "text-hf-secondary line-through"
+                              : "text-hf-text"
+                          }`}
                         >
                           {goal.title}
                         </h3>
