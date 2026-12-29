@@ -120,9 +120,9 @@ export default function GoalWizard({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-hf-bg text-hf-text sm:items-center sm:justify-center sm:bg-black/60 sm:p-4 sm:backdrop-blur-[2px]">
-      <div className="flex h-full w-full flex-col bg-hf-bg sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-hf-border sm:bg-hf-card sm:shadow-xl">
+      <div className="flex h-full min-h-0 w-full flex-col bg-hf-bg sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-hf-border sm:bg-hf-card sm:shadow-xl">
         {/* Top bar + Progress indicator */}
-        <div className="px-5 pt-5 pb-3 sm:px-7 sm:pt-6">
+        <div className="shrink-0 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 sm:px-7 sm:pt-6">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-hf-primary">
               Step {step + 1} of {STEP_LABELS.length}
@@ -145,7 +145,7 @@ export default function GoalWizard({
         </div>
 
         {/* Step Content (one main question per screen) */}
-        <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
           {step === 0 && (
             <div className="space-y-5">
               <div>
@@ -161,8 +161,7 @@ export default function GoalWizard({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Learn 5 guitar songs, Read 3 books"
-                autoFocus
-                className="w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-4 text-base font-medium text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                className="w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3.5 text-base font-medium text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
               />
 
               <div className="grid grid-cols-2 gap-2 rounded-2xl border border-hf-border bg-hf-surface p-1">
@@ -233,8 +232,7 @@ export default function GoalWizard({
                 onChange={(e) => setWhyItMatters(e.target.value)}
                 placeholder="Write your personal reason..."
                 rows={4}
-                autoFocus
-                className="w-full resize-none rounded-2xl border border-hf-border bg-hf-surface px-4 py-4 text-base text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                className="w-full resize-none rounded-2xl border border-hf-border bg-hf-surface px-4 py-3.5 text-base text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
               />
             </div>
           )}
@@ -288,13 +286,13 @@ export default function GoalWizard({
                         (m) => m.value === measurementType
                       )?.placeholder || "e.g., Chapter 1"
                     }
-                    className="flex-1 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
+                    className="min-w-0 flex-1 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-sm text-hf-text placeholder:text-hf-secondary/70 outline-none focus:border-hf-primary"
                   />
                   <button
                     type="button"
                     onClick={addMilestone}
                     disabled={!milestoneInput.trim()}
-                    className="rounded-2xl bg-hf-surface px-4 py-3 text-sm font-semibold text-hf-primary transition hover:bg-hf-surface-hover disabled:opacity-50"
+                    className="shrink-0 rounded-2xl bg-hf-surface px-4 py-3 text-sm font-semibold text-hf-primary transition hover:bg-hf-surface-hover disabled:opacity-50"
                   >
                     + Add
                   </button>
@@ -481,7 +479,7 @@ export default function GoalWizard({
         </div>
 
         {/* Bottom Sticky Buttons (Back / Skip / Continue / Create) */}
-        <div className="flex items-center justify-between gap-3 border-t border-hf-border bg-hf-card px-5 py-4 sm:rounded-b-3xl sm:px-7">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-hf-border bg-hf-card px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:px-7 sm:py-4">
           {step > 0 ? (
             <button
               type="button"
@@ -494,7 +492,7 @@ export default function GoalWizard({
             <div />
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {(step === 1 || step === 2 || step === 3) && (
               <button
                 type="button"
