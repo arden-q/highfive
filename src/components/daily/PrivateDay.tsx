@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase";
 import App from "./App";
+import { syncDevice } from "./device";
 import { ownerStore } from "./ownerStore";
 import type { State } from "./model";
 import { LockKeyhole } from "lucide-react";
@@ -56,6 +57,7 @@ export default function PrivateDay({ journal = false }: { journal?: boolean }) {
             .filter((y) => y.goal_id === x.id)
             .map((y) => ({ title: y.title, done: y.status === "completed" })),
         }));
+        void syncDevice(id, store.initial.items);
         setReady({
           owner: id,
           initial: {
@@ -66,6 +68,7 @@ export default function PrivateDay({ journal = false }: { journal?: boolean }) {
           async save(state) {
             if (owner !== id) throw Error("Session changed");
             await store.save({ ...state, goals: [], light: false });
+            if (owner === id) void syncDevice(id, state.items);
           },
         });
       } catch {
@@ -104,6 +107,7 @@ export default function PrivateDay({ journal = false }: { journal?: boolean }) {
     return (
       <App
         key={ready.owner}
+        owner={ready.owner}
         initial={ready.initial}
         save={ready.save}
         journal={journal}

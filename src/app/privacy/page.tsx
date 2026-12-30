@@ -1,3 +1,4 @@
+import HighfiveLogo from "@/components/HighfiveLogo";
 import Link from "next/link";
 
 export default function PrivacyPolicyPage() {
@@ -12,7 +13,7 @@ export default function PrivacyPolicyPage() {
             ← Back to dashboard
           </Link>
           <span className="text-xl font-bold text-hf-primary">
-            highfive <span className="text-hf-primary">✳</span>
+            <HighfiveLogo />
           </span>
         </header>
 
@@ -26,7 +27,11 @@ export default function PrivacyPolicyPage() {
           Last updated: December 27, 2026
         </p>
 
-        <div className="mt-8 space-y-6 text-sm leading-7 text-[#555a50]">
+        <div className="mt-8 space-y-6 text-sm leading-7 text-hf-secondary">
+          <section>
+            <h2 className="text-base font-bold text-hf-text">iPhone reminders and widgets</h2>
+            <p>Optional reminders are scheduled on your iPhone. The widget uses a seven-day summary on this device. If you turn on names, people who see your Lock Screen may see task or event names. Journal entries are excluded. Sign out to clear scheduled alerts and widget data. iOS may take time to refresh the display.</p>
+          </section>
           <section>
             <h2 className="text-base font-bold text-hf-text">
               1. Data we collect

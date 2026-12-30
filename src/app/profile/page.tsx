@@ -1,4 +1,6 @@
 "use client";
+import HighfiveLogo from "@/components/HighfiveLogo";
+
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -295,7 +297,7 @@ export default function ProfilePage() {
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    window.location.href = "/login";
+    window.location.href = location.protocol === "capacitor:" ? "#/login" : "/login";
   }
 
   if (loading) {
@@ -311,8 +313,7 @@ export default function ProfilePage() {
       <main className="min-h-screen bg-hf-bg px-5 py-12 text-hf-text">
         <div className="mx-auto max-w-md rounded-3xl border border-hf-border bg-hf-card p-8 text-center">
           <h1 className="text-2xl font-bold text-hf-primary">
-            highfive{" "}
-            <span className="inline-block h-2 w-2 rounded-full bg-hf-primary" />
+            <HighfiveLogo />
           </h1>
           <p className="mt-3 text-sm text-hf-secondary">
             Please sign in to view your profile.

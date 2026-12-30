@@ -1,3 +1,4 @@
+import { sessionChanged } from "@/components/daily/device";
 import { createClient as connect } from "@supabase/supabase-js";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 const vault = registerPlugin<{
@@ -39,3 +40,5 @@ const client = connect(
 export function createClient() {
   return client;
 }
+if (Capacitor.getPlatform() === "ios")
+  client.auth.onAuthStateChange((_, s) => sessionChanged(s?.user.id || ""));

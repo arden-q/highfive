@@ -2,12 +2,12 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Highfive",
+    name: "Highfive 2.0",
     short_name: "Highfive",
-    description: "Progress is better together. A social goal-setting app.",
+    description: "Plan your day, write privately and follow through on goals with friends.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f2f8ff",
+    background_color: "#060b14",
     theme_color: "#398beb",
     icons: [
       {

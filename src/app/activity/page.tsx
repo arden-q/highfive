@@ -1,4 +1,7 @@
 "use client";
+import HighfiveLogo from "@/components/HighfiveLogo";
+import {UserRound} from "lucide-react";
+
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -168,7 +171,7 @@ export default function ActivityPage() {
         <header className="mb-8 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              Activity <span className="text-hf-primary">✳</span>
+              Activity
             </h1>
             <p className="mt-1 text-sm text-hf-secondary">
               Highfives and new followers in one place.
@@ -194,7 +197,7 @@ export default function ActivityPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-3xl border border-hf-border bg-hf-card p-10 text-center">
-            <p className="text-3xl">✳</p>
+            <p className="text-3xl"><HighfiveLogo showWordmark={false} /></p>
             <h2 className="mt-3 text-base font-bold">No activity yet</h2>
             <p className="mt-1 text-sm text-hf-secondary">
               When friends follow you or Highfive your wins, they&apos;ll show
@@ -222,7 +225,7 @@ export default function ActivityPage() {
                       : "bg-hf-surface text-hf-primary"
                   }`}
                 >
-                  {item.type === "highfive" ? "✳" : "👤"}
+                  {item.type === "highfive" ? <HighfiveLogo showWordmark={false} /> : <UserRound />}
                 </div>
 
                 <div className="min-w-0 flex-1">

@@ -1,21 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
+
 import "./globals.css";
 import BottomNav from "@/components/BottomNav";
 import InstallPrompt from "@/components/InstallPrompt";
 
 export const metadata: Metadata = {
-  title: "Highfive",
-  description: "Progress is better together. A social goal-setting app.",
+  title: "Highfive 2.0",
+  description: "Plan your day, write privately and follow through on goals with friends.",
   manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

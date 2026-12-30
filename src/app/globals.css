@@ -54,7 +54,7 @@
   --color-hf-secondary: var(--hf-text-secondary);
   --color-hf-border: var(--hf-border);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-geist-sans);
 }
 
 html,
@@ -66,7 +66,9 @@ body {
   background-color: var(--hf-bg);
   color: var(--hf-text);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 /* Crisp pointer cursor on interactive elements */
@@ -79,7 +81,136 @@ input[type="file"] {
   cursor: pointer;
 }
 
-body > main:not(.daily-status){padding-top:calc(2rem + env(safe-area-inset-top))}
+body > main:not(.daily-status) {
+  padding-top: calc(2rem + env(safe-area-inset-top));
+}
 @source "../../mobile";
-#root > main {padding-top:calc(2rem + env(safe-area-inset-top))}
+#root > main {
+  padding-top: calc(2rem + env(safe-area-inset-top));
+}
 @source "../";
+
+/* Shared typography and thumb navigation */
+:root {
+  --hf-width: 38rem;
+}
+body :is(button, input, select, textarea, h1, h2, h3, .font-mono) {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+body {
+  font-variant-numeric: tabular-nums;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+body:has(.hf) {
+  padding-bottom: 0;
+}
+body :is(a, button):focus-visible {
+  outline: 2px solid var(--hf-primary);
+  outline-offset: 2px;
+}
+.light {
+  --hf-text-secondary: #526c88;
+  --hf-muted-icon: #4d637e;
+}
+.day-dock,
+.day-menu {
+  position: fixed;
+  inset: auto 0 max(10px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), var(--hf-width));
+  margin: 0 auto;
+  z-index: 50;
+  border-radius: 26px;
+  color: var(--hf-text);
+  background: var(--hf-nav-bg);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--hf-border);
+  box-shadow: 0 10px 36px #04132724;
+}
+.day-dock {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px;
+}
+.day-dock :is(a, button),
+.day-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: var(--hf-muted-icon);
+  font-size: clamp(10px, 2.9vw, 12px);
+  font-weight: 600;
+  gap: 4px;
+  border-radius: 20px;
+  min-height: 54px;
+  transition: background 0.2s;
+}
+.day-dock svg,
+.day-menu svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+}
+.day-dock :is([aria-current], [data-active="true"]),
+.day-menu a {
+  color: var(--hf-primary);
+  background: var(--hf-active-bg);
+}
+.day-menu {
+  padding: 0;
+  background: var(--hf-card);
+}
+.day-menu::backdrop {
+  background: #01091799;
+}
+.day-menu > div {
+  padding: 16px;
+}
+.day-menu header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 22px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.day-menu button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.day-menu section {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.day-menu a {
+  min-height: 84px;
+  font-size: 14px;
+  color: var(--hf-text);
+  gap: 9px;
+}
+.day-menu a svg {
+  color: var(--hf-primary);
+}
+@media (max-width: 600px) {
+  body :is(input, textarea, select):not([type="checkbox"]) {
+    font-size: 16px;
+  }
+}
+
+.hf-version {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--hf-primary) 27%, transparent);
+  background: var(--hf-active-bg);
+  color: var(--hf-deep);
+  padding: 3px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}

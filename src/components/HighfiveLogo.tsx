@@ -22,14 +22,7 @@ export default function HighfiveLogo({
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect
-          x="2"
-          y="2"
-          width="28"
-          height="28"
-          rx="9"
-          className="fill-hf-primary"
-        />
+        <rect x="2" y="2" width="28" height="28" rx="9" fill="#247fe8" />
         {/* Rising momentum bars */}
         <path
           d="M10.5 20.5V15.5M16 20.5V11.5M21.5 20.5V14"
@@ -44,10 +37,7 @@ export default function HighfiveLogo({
       {showWordmark && (
         <span className="inline-flex items-center gap-1.5 text-xl font-bold tracking-tight text-hf-text">
           highfive
-          <span
-            aria-hidden="true"
-            className="inline-block h-2 w-2 rounded-full bg-hf-primary"
-          />
+          <span className="hf-version">2.0</span>
         </span>
       )}
     </span>

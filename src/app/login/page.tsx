@@ -1,4 +1,6 @@
 "use client";
+import HighfiveLogo from "@/components/HighfiveLogo";
+
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
@@ -43,8 +45,7 @@ export default function LoginPage() {
             href="/"
             className="inline-flex items-center gap-2 text-2xl font-bold tracking-tight text-hf-primary"
           >
-            highfive
-            <span className="inline-block h-2 w-2 rounded-full bg-hf-primary" />
+            <HighfiveLogo />
           </a>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-hf-text">
             Welcome back

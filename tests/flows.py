@@ -69,7 +69,7 @@ with sync_playwright() as p:
   btn('Complete Play scales')
   saved()
   btn('Review day')
-  assert '1/1 milestones' in page.locator('dialog').inner_text()
+  assert '1/1 milestones' in page.locator('dialog[open]').inner_text()
   btn('Reflect privately')
   page.locator('textarea').press_sequentially('Private thought',delay=10)
   page.get_by_text('Private · Saved').wait_for()

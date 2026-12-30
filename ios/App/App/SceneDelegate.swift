@@ -1,5 +1,8 @@
+import WebKit
 import Security
 import UIKit
+import UserNotifications
+import WidgetKit
 import Capacitor
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -31,6 +34,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        if URLContexts.contains(where: { $0.url.absoluteString == "highfive-daily://today" }) {
+            (window?.rootViewController as? PlannerController)?.webView?.evaluateJavaScript("window.dispatchEvent(new Event('hf-open-today'))", completionHandler: nil)
+            return
+        }
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }
 
@@ -43,6 +50,7 @@ final class PlannerController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(AuthVault())
+        bridge?.registerPluginInstance(DayBridge())
     }
 }
 
@@ -92,5 +100,70 @@ final class AuthVault: CAPPlugin, CAPBridgedPlugin {
         let status = SecItemDelete(query as CFDictionary)
         if status == errSecSuccess || status == errSecItemNotFound { call.resolve() }
         else { call.reject("Could not clear session") }
+    }
+}
+
+@objc(DayBridge)
+final class DayBridge: CAPPlugin, CAPBridgedPlugin, UNUserNotificationCenterDelegate {
+    let identifier = "DayBridge"
+    let jsName = "DayBridge"
+    let pluginMethods = ["enable", "sync", "clear"].map {
+        CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)
+    }
+    private let center = UNUserNotificationCenter.current()
+    private let ids = (0..<60).map { "hf.day.\($0)" }
+    override func load() {
+        center.delegate = self
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        DispatchQueue.main.async { [weak self] in
+            self?.bridge?.webView?.evaluateJavaScript("window.dispatchEvent(new Event('hf-open-today'))", completionHandler: nil)
+            completionHandler()
+        }
+    }
+    @objc func enable(_ call: CAPPluginCall) {
+        center.requestAuthorization(options: [.alert, .sound]) { allowed, error in
+            if let error = error { call.reject(error.localizedDescription); return }
+            call.resolve(["granted": allowed])
+        }
+    }
+    @objc func clear(_ call: CAPPluginCall) { replace(call, reset: true) }
+    @objc func sync(_ call: CAPPluginCall) { replace(call, reset: false) }
+
+    private func replace(_ call: CAPPluginCall, reset: Bool) {
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+        let suite = "group.app.highfive.daily"
+        let days: [JSObject] = reset ? [] : call.getArray("days", JSObject.self) ?? []
+        let alerts: [JSObject] = reset ? [] : call.getArray("alerts", JSObject.self) ?? []
+        let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suite) != nil
+        if shared, let store = UserDefaults(suiteName: suite) {
+            if days.isEmpty { store.removeObject(forKey: "days") }
+            else { store.set(try? JSONSerialization.data(withJSONObject: days), forKey: "days") }
+            WidgetCenter.shared.reloadTimelines(ofKind: "HighfiveToday")
+        }
+        Task {
+            do {
+                for (i, alert) in alerts.prefix(ids.count).enumerated() {
+                    guard let at = alert["at"] as? NSNumber, let body = alert["body"] as? String else { continue }
+                    let date = Date(timeIntervalSince1970: at.doubleValue / 1000)
+                    guard date > Date() else { continue }
+                    let content = UNMutableNotificationContent()
+                    content.title = "Highfive"
+                    content.body = body
+                    content.sound = .default
+                    let time = Calendar.current.dateComponents([.year,.month,.day,.hour,.minute,.second], from: date)
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+                    try await center.add(UNNotificationRequest(identifier: ids[i], content: content, trigger: trigger))
+                }
+                if !shared && !days.isEmpty { call.reject("Check App Groups in Xcode."); return }
+                call.resolve()
+            } catch { call.reject("Could not schedule all reminders.") }
+        }
     }
 }

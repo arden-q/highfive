@@ -636,3 +636,175 @@ body:has(.hf dialog[open]) {
 .hf dialog textarea {
   user-select: text;
 }
+
+.hf main {
+  max-width: var(--hf-width);
+  padding-inline: clamp(14px, 5vw, 24px);
+}
+.hf header .gear {
+  width: 44px;
+  height: 44px;
+  background: var(--hf-panel);
+  border: 1px solid var(--line);
+}
+.hf header svg[viewBox="0 0 32 32"] {
+  width: 29px;
+  height: 29px;
+}
+.hf header > span {
+  gap: 6px;
+}
+.hf h1 {
+  margin: 14px 0 12px;
+  font-size: clamp(27px, 8vw, 34px);
+  font-weight: 700;
+}
+.hf .date {
+  font-size: 13px;
+}
+.hf .week {
+  padding: 4px;
+  background: var(--hf-panel);
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  margin-bottom: 12px;
+  gap: 2px;
+}
+.hf .week button {
+  height: 59px;
+  gap: 2px;
+  border-radius: 16px;
+}
+.hf .shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.18fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.hf .shortcuts :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--hf-panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.hf .shortcuts svg {
+  width: 17px;
+  height: 17px;
+  color: var(--hf-blue);
+}
+.hf .shortcuts .new {
+  background: var(--hf-blue);
+  color: #041c37;
+}
+.hf.light .shortcuts .new {
+  background: #176cc9;
+  color: white;
+}
+.hf .shortcuts .new svg {
+  color: inherit;
+}
+.hf .hero {
+  height: 150px;
+  border-radius: 22px;
+}
+.hf .hero > div {
+  padding: 15px 19px;
+}
+.hf .hero .track {
+  max-width: 165px;
+}
+.hf .hero .track i {
+  background: #85cdff;
+}
+.hf .remaining {
+  font-size: 13px;
+  color: var(--muted);
+}
+.hf .item {
+  min-height: 72px;
+  padding-block: 12px;
+}
+.hf .item .text b {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.hf .item small {
+  margin-top: 5px;
+}
+.hf .devices {
+  display: grid;
+  gap: 10px;
+}
+.hf .devices p {
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+.hf .devices label span,
+.hf .lock-preview b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.hf .devices [role="switch"] {
+  border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+}
+.hf .devices [role="switch"] i {
+  margin-left: auto;
+  width: 44px;
+  height: 26px;
+  background: #73869d;
+  padding: 3px;
+  border-radius: 30px;
+  flex-shrink: 0;
+}
+.hf .devices [role="switch"] i:after {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+}
+.hf .devices [aria-checked="true"] i {
+  background: #1878dd;
+}
+.hf .devices [aria-checked="true"] i:after {
+  margin-left: auto;
+}
+.hf .lock-preview {
+  padding: 18px;
+  background: linear-gradient(125deg, #10294d, #255d94);
+  color: white;
+  border-radius: 19px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.hf .lock-preview b {
+  color: white;
+}
+.hf .lock-preview span {
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+@media (max-width: 360px) {
+  .hf .shortcuts :is(button, a) {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .hf .date svg {
+    display: none;
+  }
+}

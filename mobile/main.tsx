@@ -2,7 +2,6 @@ import CompetitionDemo from "./CompetitionDemo";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, type ComponentType } from "react";
 import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
 import "@/app/globals.css";
 import BottomNav from "@/components/BottomNav";
 import { usePathname, useRoute } from "./router";
@@ -44,6 +43,30 @@ try {
     localStorage.getItem("hf_theme") === "light",
   );
 } catch {}
+// Keep older root-relative links inside the native hash router.
+document.addEventListener("click", (e) => {
+  if (
+    e.defaultPrevented ||
+    e.button !== 0 ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.shiftKey ||
+    e.altKey
+  )
+    return;
+  const anchor = e.target instanceof Element ? e.target.closest("a") : null;
+  const href = anchor?.getAttribute("href");
+  if (
+    !href ||
+    !href.startsWith("/") ||
+    href.startsWith("//") ||
+    anchor?.target ||
+    anchor?.hasAttribute("download")
+  )
+    return;
+  e.preventDefault();
+  window.location.hash = href;
+});
 function Shell() {
   const path = usePathname(),
     route = useRoute();
@@ -52,6 +75,14 @@ function Shell() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [route]);
+  useEffect(() => {
+    if (path === "/today" || path === "/journal") return;
+    const open = () => {
+      window.location.hash = "/today";
+    };
+    window.addEventListener("hf-open-today", open);
+    return () => window.removeEventListener("hf-open-today", open);
+  }, [path]);
   let content: React.ReactNode = <Screen key={route} />;
   if (demo && ["/today", "/journal"].includes(path))
     content = (

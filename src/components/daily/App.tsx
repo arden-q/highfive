@@ -1,4 +1,7 @@
 "use client";
+import HighfiveLogo from "@/components/HighfiveLogo";
+import DevicePanel from "./DevicePanel";
+import { Bell, Timer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
@@ -137,10 +140,12 @@ function Sheet({
   );
 }
 export default function App({
+  owner = "",
   initial,
   save,
   journal = false,
 }: {
+  owner?: string;
   initial: State;
   save: (s: State) => Promise<void>;
   journal?: boolean;
@@ -157,6 +162,14 @@ export default function App({
     [toast, say] = useState(""),
     [filter, F] = useState("All"),
     [search, Q] = useState("");
+  useEffect(() => {
+    if (
+      new URLSearchParams(
+        window.location.hash.split("?")[1] || window.location.search,
+      ).has("reminders")
+    )
+      show("device");
+  }, []);
   const chain = useRef(Promise.resolve()),
     rev = useRef(0);
   function update(p: Partial<State>) {
@@ -212,6 +225,27 @@ export default function App({
       return () => clearTimeout(t);
     }
   }, [toast]);
+  useEffect(() => {
+    const failed = () => say("Check reminders in the bell menu.");
+    function openToday() {
+      if (status !== "Saved" || sheet) {
+        say("Finish editing before opening Today.");
+        return;
+      }
+      if (journal) window.location.hash = "/today";
+      else {
+        go("Today");
+        pick(key());
+        window.scrollTo(0, 0);
+      }
+    }
+    window.addEventListener("hf-device-error", failed);
+    window.addEventListener("hf-open-today", openToday);
+    return () => {
+      window.removeEventListener("hf-device-error", failed);
+      window.removeEventListener("hf-open-today", openToday);
+    };
+  }, [status, sheet, journal]);
   function edit(x: Item) {
     T(x);
     show("task");
@@ -236,7 +270,7 @@ export default function App({
     tasks = all.filter((x) => !x.event),
     done = tasks.filter((x) => x.done),
     open = tasks.filter((x) => !x.done),
-    stars = tasks.filter((x) => x.star),
+    stars = open.filter((x) => x.star),
     left = s.items
       .filter((x) => !x.event && !x.done && x.day < day)
       .sort(order),
@@ -399,25 +433,22 @@ export default function App({
     <div className={"hf " + (s.light ? "light" : "")}>
       <main>
         <header>
-          <strong>
-            Highfive<span>.</span>
-          </strong>
-          {error || (status === "Saving…" && <small>Saving…</small>)}
+          <HighfiveLogo size={28} />
           <div className="row">
-            {!journal && (
-              <button
-                className="switch"
-                onClick={() => go(tab === "Today" ? "Plan" : "Today")}
-              >
-                <CalendarDays />
-                {tab === "Today" ? "Plan" : "Today"}
-              </button>
-            )}
+            <button
+              className="gear"
+              aria-label="Reminders and Lock Screen"
+              onClick={() => show("device")}
+            >
+              <Bell />
+            </button>
             <Link className="gear" href="/settings" aria-label="Settings">
               <Settings />
             </Link>
           </div>
         </header>
+        {error ||
+          (status === "Saving…" && <small role="status">Saving…</small>)}
         <div className="between">
           <h1>
             {tab === "Today" && day !== today
@@ -437,6 +468,7 @@ export default function App({
               {days.map((d) => (
                 <button
                   key={d}
+                  aria-pressed={d === day}
                   className={d === day ? "active" : ""}
                   onClick={() => pick(d)}
                 >
@@ -449,6 +481,20 @@ export default function App({
                   />
                 </button>
               ))}
+            </div>
+            <div className="shortcuts">
+              <button onClick={() => go(tab === "Today" ? "Plan" : "Today")}>
+                <CalendarDays />
+                {tab === "Today" ? "Plan" : "Today"}
+              </button>
+              <Link href="/focus">
+                <Timer />
+                Focus
+              </Link>
+              <button className="new" onClick={() => edit(blank(day))}>
+                <Plus />
+                Add task
+              </button>
             </div>
             {tab === "Today" ? (
               <>
@@ -481,9 +527,9 @@ export default function App({
                 )}
                 <div className="between">
                   <h3>To-do list</h3>
-                  <button className="link" onClick={() => edit(blank(day))}>
-                    <Plus /> Add task
-                  </button>
+                  <span className="remaining">
+                    {open.filter((x) => !x.star).length} left
+                  </span>
                 </div>
                 {!tasks.length ? (
                   <button
@@ -596,7 +642,8 @@ export default function App({
         {tab === "Journal" && (
           <>
             <p>
-              <LockKeyhole /> Private · {process.env.HF_DEMO==="true"?"Preview only":"Your account"}
+              <LockKeyhole /> Private ·{" "}
+              {process.env.HF_DEMO === "true" ? "Preview only" : "Your account"}
             </p>
             <button className="primary" onClick={() => write()}>
               <PenLine /> Write a thought
@@ -672,6 +719,15 @@ export default function App({
         )}
       </main>
       {toast && <aside role="status">{toast}</aside>}
+      {sheet === "device" && (
+        <Sheet title="Reminders & Lock Screen" close={close}>
+          {status === "Saved" ? (
+            <DevicePanel id={owner} items={s.items} close={close} />
+          ) : (
+            <p>Save your changes before updating reminders.</p>
+          )}
+        </Sheet>
+      )}
       {sheet === "date" && (
         <Sheet title="Choose day" close={close}>
           <input

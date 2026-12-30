@@ -1,9 +1,11 @@
 "use client";
+import HighfiveLogo from "@/components/HighfiveLogo";
+
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
+
 import { createClient } from "@/lib/supabase";
 import { ensureStarterFollows } from "@/lib/autoFollow";
 
@@ -93,9 +95,9 @@ export default function SignupPage() {
         <div className="mb-6 text-center">
           <div className="inline-flex items-center gap-1.5">
             <h1 className="text-3xl font-bold tracking-tight text-hf-text">
-              highfive
+              <HighfiveLogo />
             </h1>
-            <Sparkles className="h-5 w-5 text-hf-primary" aria-hidden="true" />
+
           </div>
           <p className="mt-1.5 text-sm text-hf-secondary">
             Create your account to start building momentum.
