@@ -19,6 +19,7 @@ import {
 import type { Goal, GoalMilestone } from "@/types/goals";
 import { fmt, key, shift, type State } from "../daily/model";
 import { addActions, recover, type Keepsake } from "./plans";
+import { createClient } from "@/lib/supabase";
 import { achievementCard } from "./card";
 import { PartnerList, type Partners } from "./Partners";
 
@@ -192,6 +193,31 @@ export default function Journey({
   ]
     .filter(Boolean)
     .join("\n");
+  const [posted, markPosted] = useState(false);
+  async function publish() {
+    if (
+      !won ||
+      attach ||
+      posted ||
+      !window.confirm(
+        "Publish the preview text on your feed and profile? Other people may see it.",
+      )
+    )
+      return;
+    const client = createClient();
+    const {
+      data: { user },
+    } = await client.auth.getUser();
+    if (!user || user.id !== g.user_id) throw Error("Sign in again to post.");
+    const { error } = await client
+      .from("feed_posts")
+      .insert({ user_id: user.id, goal_id: null, content: shareText });
+    if (error)
+      throw Error(
+        "Your achievement is still private. Check your posting permissions.",
+      );
+    markPosted(true);
+  }
   async function share() {
     const files: File[] = [];
     if (won && attach)
@@ -231,7 +257,10 @@ export default function Journey({
         x.title.trim().toLowerCase() === nextTitle.trim().toLowerCase(),
     );
   return (
-    <article className={"journey " + (won ? "won" : "")}>
+    <article
+      id={"achievement-" + g.id}
+      className={"journey " + (won ? "won" : "")}
+    >
       <div className="j-top">
         <span>
           {won ? <Trophy size={16} /> : <Flag size={15} />}
@@ -677,6 +706,14 @@ export default function Journey({
                     onClick={() => run(() => achievementCard(shareText))}
                   >
                     Export achievement card
+                  </button>
+                )}
+                {won && !attach && (
+                  <button
+                    disabled={working || posted}
+                    onClick={() => run(publish)}
+                  >
+                    {posted ? "Posted to Feed" : "Post text to Feed"}
                   </button>
                 )}
                 <p>

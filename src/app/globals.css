@@ -214,3 +214,100 @@ body :is(a, button):focus-visible {
   line-height: 1;
   letter-spacing: 0;
 }
+
+/* Shared navigation, typography and page rhythm */
+body {
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+}
+body :is(h1, .text-3xl) {
+  letter-spacing: -0.045em;
+  line-height: 1.22;
+  font-weight: 680;
+}
+body h2 {
+  letter-spacing: -0.026em;
+}
+body > main:not(.daily-status),
+#root > main {
+  padding-top: calc(20px + env(safe-area-inset-top));
+}
+body main > :is(.max-w-3xl, .max-w-2xl) {
+  max-width: var(--hf-width);
+}
+body .brand-row,
+.brand-row > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+body .brand-row {
+  margin: 0 0 18px;
+}
+.brand-row > div > a {
+  display: grid;
+  place-items: center;
+  color: var(--hf-text-secondary);
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--hf-border);
+  border-radius: 50%;
+  background: var(--hf-card);
+}
+.brand-row > div > a svg {
+  width: 18px;
+  height: 18px;
+}
+.hf-version {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  padding: 3px 5px;
+}
+.day-dock {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-radius: 25px;
+  box-shadow:
+    0 8px 32px #02132726,
+    0 1px 0 #ffffff08 inset;
+  padding: 5px;
+  width: min(calc(100% - 16px), var(--hf-width));
+  background: color-mix(in srgb, var(--hf-card) 98%, transparent);
+}
+.day-dock :is(a, button) {
+  font-size: clamp(10px, 2.73vw, 12px);
+  font-weight: 530;
+  gap: 5px;
+  min-height: 55px;
+  border-radius: 19px;
+  letter-spacing: -0.018em;
+}
+.day-dock [aria-current="page"] {
+  color: var(--hf-deep);
+  font-weight: 650;
+}
+.day-dock svg {
+  stroke-width: 1.75;
+}
+.day-dock [aria-current="page"] svg {
+  stroke-width: 2.2;
+  color: var(--hf-primary);
+}
+@media (max-width: 350px) {
+  .day-dock {
+    padding: 3px;
+    width: calc(100% - 10px);
+  }
+  .day-dock :is(a, button) {
+    font-size: 9.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

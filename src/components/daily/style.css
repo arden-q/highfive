@@ -808,3 +808,96 @@ body:has(.hf dialog[open]) {
     display: none;
   }
 }
+.hf main {
+  padding-top: calc(20px + env(safe-area-inset-top));
+}
+.hf header svg[viewBox="0 0 32 32"] {
+  width: 24px;
+  height: 24px;
+}
+.hf header > span {
+  gap: 10px;
+}
+.hf header .gear {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+.hf header .gear svg {
+  width: 18px;
+  height: 18px;
+}
+.hf h1 {
+  margin-top: 18px;
+  font-weight: 680;
+  font-size: clamp(28px, 8.7vw, 34px);
+  letter-spacing: -0.05em;
+}
+.hf .journal-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 17px 0 22px;
+  padding: 26px 22px;
+  border-radius: 24px;
+  color: white;
+  background: linear-gradient(122deg, #103064, #155898 70%, #377fb4);
+}
+.hf .journal-cover:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: -113px;
+  right: -38px;
+  height: 255px;
+  width: 157px;
+  border-radius: 14px;
+  transform: rotate(23deg);
+  background:
+    repeating-linear-gradient(transparent 0 17px, #90cffc70 17px 18px),
+    #aad7fa38;
+  border: 1px solid #9edfff70;
+  box-shadow:
+    -8px 7px #7ab9d954,
+    -15px 15px #84d1ef40;
+}
+.hf .journal-cover span svg {
+  width: 28px;
+  height: 28px;
+  color: #bddfff;
+  stroke-width: 1.5;
+}
+.hf .journal-cover h2 {
+  font-size: clamp(22px, 6.3vw, 29px);
+  margin: 16px 0 22px;
+  font-weight: 610;
+  letter-spacing: -0.04em;
+}
+.hf .journal-cover button {
+  background: #edf7ff;
+  border-radius: 24px;
+  padding: 0 17px;
+  color: #143b69;
+  font-size: 14px;
+  font-weight: 630;
+}
+.hf textarea[aria-label="Journal entry"] {
+  line-height: 1.8;
+  font-size: 17px;
+  background: repeating-linear-gradient(
+    transparent 0 calc(1.8em - 1px),
+    var(--line) calc(1.8em - 1px) 1.8em
+  );
+  background-origin: content-box;
+  border: 0;
+}
+.hf .hero {
+  border-radius: 24px;
+}
+.hf .shortcuts :is(button, a) {
+  border-radius: 19px;
+}
+.hf .item .text b {
+  letter-spacing: -0.02em;
+  font-weight: 570;
+}

@@ -1,9 +1,13 @@
 "use client";
 import { useState } from "react";
-import { WandSparkles } from "lucide-react";
-import { parsePlan, starter } from "./plans";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { WandSparkles, ChevronDown } from "lucide-react";
+import { parsePlan, starter, type Template } from "./plans";
 import { createClient } from "@/lib/supabase";
 
+const ApplePlan = registerPlugin<{
+  draft(options: { title: string }): Promise<{ text: string }>;
+}>("GoalPlanner");
 type Draft = ReturnType<typeof parsePlan>;
 type LocalAI = {
   availability: () => Promise<string>;
@@ -27,6 +31,16 @@ export function PlanDraft({
     notice("");
     set(undefined);
     try {
+      if (Capacitor.getPlatform() === "ios") {
+        try {
+          const local = await ApplePlan.draft({ title: title.slice(0, 180) });
+          set(parsePlan(local.text));
+          notice("On-device AI draft · Review before using");
+          return;
+        } catch {
+          /* Try the configured service if on-device generation isn't available. */
+        }
+      }
       const model = (window as Window & { LanguageModel?: LocalAI })
         .LanguageModel;
       if (model && (await model.availability()) === "available") {
@@ -69,7 +83,7 @@ export function PlanDraft({
       }
       notice("AI draft · Review before using");
     } catch {
-      notice("AI unavailable. Here’s an editable starter plan instead.");
+      notice("AI unavailable. This editable plan uses a template.");
       set(starter(title));
     } finally {
       busy(false);
@@ -110,5 +124,46 @@ export function PlanDraft({
         </div>
       )}
     </div>
+  );
+}
+
+export function QuickPlan({ start }: { start: (t: Template) => void }) {
+  const [title, write] = useState("");
+  return (
+    <details className="quick-plan">
+      <summary>
+        <span>
+          <WandSparkles size={19} />
+        </span>
+        <div>
+          <strong>Plan with AI</strong>
+          <small>Turn a goal into steps for this week</small>
+        </div>
+        <ChevronDown size={17} />
+      </summary>
+      <div>
+        <input
+          aria-label="Goal idea"
+          maxLength={180}
+          placeholder="What do you want to achieve?"
+          value={title}
+          onChange={(e) => write(e.target.value)}
+        />
+        <PlanDraft
+          key={title}
+          title={title}
+          apply={(draft) => {
+            const base = starter(title);
+            start({
+              ...base,
+              title: title.trim(),
+              actions: draft.actions,
+              milestones: draft.milestones,
+              weekly: draft.actions.length,
+            });
+          }}
+        />
+      </div>
+    </details>
   );
 }

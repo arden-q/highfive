@@ -60,7 +60,14 @@ with sync_playwright() as p:
   with page.expect_download() as event:btn("Export achievement card")
   assert event.value.suggested_filename=="highfive-achievement.png"
   assert "Secret" not in preview and "1400" not in preview and "Dinner" not in preview
+  page.on("dialog",lambda d:d.accept())
+  btn("Post text to Feed")
+  page.get_by_text("Posted to Feed",exact=True).wait_for()
   btn("Close")
+  page.get_by_text("1 bloom · 2 growing").wait_for()
+  nav("Feed")
+  page.get_by_text("Personal win",exact=True).wait_for()
+  assert not any(x in page.locator(".social").inner_text() for x in ["Secret future letter","1400","Dinner with friends"])
   nav("Today")
   page.get_by_text("Review 2 answers",exact=True).first.wait_for()
   assert not errors,errors

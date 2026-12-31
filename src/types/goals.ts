@@ -11,6 +11,7 @@ export type MeasurementType =
 export type MilestoneStatus = "not_started" | "in_progress" | "completed";
 
 export type Goal = {
+  user_id?: string;
   id: string;
   title: string;
   detail: string;

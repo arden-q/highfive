@@ -96,10 +96,10 @@ function Shell() {
         save={async (data) => writeSample(data)}
       />
     );
-  else if (demo && ["/challenges", "/feed"].includes(path)) content = null;
+  else if (demo && ["/challenges"].includes(path)) content = null;
   else if (
     demo &&
-    !["/goals", "/focus", "/settings", "/privacy"].includes(path)
+    !["/feed", "/goals", "/focus", "/settings", "/privacy"].includes(path)
   )
     content = (
       <main className="mx-auto max-w-lg p-6">
@@ -122,7 +122,7 @@ function Shell() {
       )}
       {content}
       {demo && (
-        <div hidden={!["/challenges", "/feed"].includes(path)}>
+        <div hidden={!["/challenges"].includes(path)}>
           <CompetitionDemo />
         </div>
       )}

@@ -2,6 +2,14 @@
 
 One repository for the Next.js web app, Capacitor iOS app, and an offline interactive demo. The demo resets on reload. Connected mode uses your existing Highfive Supabase project.
 
+## Social feed and garden
+
+Open **Feed** to post a text update, filter by recent authors or wins, leave a comment or send a Highfive. The preview uses fictional profiles. The connected app reads the latest 50 visible posts from you and the accounts you follow. The feed filters your blocked accounts. Post visibility on other screens depends on your existing Supabase policies.
+
+In **Goals → Achievements**, select a plant to see its goal. Milestones grow buds and completed goals bloom. A flower links to the matching achievement. Reopening or removing a goal changes its plant. The garden is generated from your current goal data.
+
+Open **Goals → Plan with AI**, enter a goal and review the proposed milestones and first week. The native iOS build tries Apple Foundation Models when available. The web app can use a supported browser model. The optional server route needs configuration. If generation fails the planner labels its suggestions as templates.
+
 ## Try Goals in 2.1
 
 Open **Goals → Discover** and choose a template or the monthly challenge. Edit milestones, set your weekly commitment and optionally schedule the first week in Today. Under **My goals → More**, adjust the plan, add a personal reward, invite a partner or finish the goal. In **Achievements**, preview the information you want to share or export a card. Personal milestone updates no longer generate feed posts. Prior posts remain unchanged.
@@ -66,6 +74,6 @@ The iOS command builds and syncs the connected bundle. Choose a signing team and
 
 - src/app contains Today, Goals, Focus, Challenges, Feed, Journal, social, profile, settings and auth routes.
 - src/components/daily contains the shared planner, private journal, goal linking, scheduling and save logic.
-- src/components/MultiRound.tsx handles real competitions. PeerReview.tsx retains the original one-commitment rounds. The Feed link is at the top of Compete.
+- src/components/MultiRound.tsx handles real competitions. PeerReview.tsx retains the original one-commitment rounds. Feed has a dedicated bottom tab.
 - mobile contains the iOS entry, routing and Supabase client. CompetitionDemo.jsx implements the practice experience. ios contains the Xcode project and Keychain bridge.
 - database contains reviewed-in-isolation SQL proposals. tests contains simulated browser and PostgreSQL checks.

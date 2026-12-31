@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Sun,
   Target,
-  Flame,
+  PanelsTopLeft,
   Timer,
   User,
   BookOpen,
@@ -20,13 +20,13 @@ import {
 
 const tabs = [
   ["/today", "Today", Sun],
-  ["/journal", "Journal", BookOpen],
   ["/goals", "Goals", Target],
+  ["/feed", "Feed", PanelsTopLeft],
   ["/challenges", "Compete", Trophy],
+  ["/journal", "Journal", BookOpen],
 ] as const;
 const menu = [
   ["/focus", "Focus", Timer],
-  ["/feed", "Feed", Flame],
   ["/friends", "Friends", Users],
   ["/activity", "Activity", Bell],
   ["/profile", "Profile", User],

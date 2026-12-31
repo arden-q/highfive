@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Garden from "@/components/journey/Garden";
+import { QuickPlan } from "@/components/journey/PlanDraft";
 import Journey from "@/components/journey/Journey";
 import Discover, { type Seed } from "@/components/journey/Discover";
 import { usePartners, PartnerList } from "@/components/journey/Partners";
@@ -606,7 +608,7 @@ export default function Home() {
       select(newValue ? "Achievements" : "My goals");
       notify(
         newValue
-          ? "Goal achieved. Your story is private until you share it."
+          ? "A new flower bloomed. Your story is private until you share it."
           : "Goal reopened.",
       );
     }
@@ -830,23 +832,15 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-7 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
-        <header className="mb-6 flex items-center justify-between gap-3">
+        <header className="brand-row">
+          <HighfiveLogo />
           <div>
-            <HighfiveLogo size={24} />
-            <p className="mt-2 text-3xl font-bold tracking-tight text-hf-text">
-              Goals
-            </p>
+            <Link href="/settings" aria-label="Settings">
+              <Settings />
+            </Link>
           </div>
-
-          <a
-            href="/settings"
-            aria-label="Settings"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hf-border bg-hf-card text-hf-primary hover:bg-hf-surface"
-          >
-            <Settings className="h-4 w-4" />
-          </a>
         </header>
-
+        <h1 className="goal-title">Goals</h1>
         <div className="j-tabs" aria-label="Goal views">
           {["My goals", "Discover", "Achievements"].map((name) => (
             <button
@@ -883,6 +877,7 @@ export default function Home() {
           <>
             {tab === "My goals" && (
               <>
+                {userId && <QuickPlan start={start} />}
                 <div className="j-head">
                   <h2>
                     In progress <small>{shown.length}</small>
@@ -971,16 +966,7 @@ export default function Home() {
               </>
             )}
             {tab === "Achievements" && (
-              <div className="j-feature">
-                <Trophy />
-                <h2>
-                  {shown.length}{" "}
-                  {shown.length === 1 ? "achievement" : "achievements"}
-                </h2>
-                <p>
-                  Revisit the milestones, lessons and rewards along the way.
-                </p>
-              </div>
+              <Garden goals={goals} steps={milestones} />
             )}
             <section className="mt-4">
               {!shown.length ? (
@@ -1044,6 +1030,7 @@ export default function Home() {
                     return (
                       <article
                         key={goal.id}
+                        id={"achievement-" + goal.id}
                         className="rounded-3xl border border-hf-border bg-hf-card p-5"
                       >
                         <div className="flex items-start gap-3">

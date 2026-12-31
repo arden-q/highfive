@@ -1,3 +1,4 @@
+import HighfiveLogo from "@/components/HighfiveLogo";
 import React, { useState } from "react";
 import "@/components/round.css";
 export default function CompetitionDemo() {
@@ -143,6 +144,7 @@ export default function CompetitionDemo() {
   const names = ["You", "Maya", "Leo"];
   return (
     <main className="rounds">
+      <div className="brand-row"><HighfiveLogo/></div>
       <header className="split">
         <h1>Competitions</h1>
         <button className="sub" onClick={() => add(create())}>
@@ -170,7 +172,7 @@ export default function CompetitionDemo() {
         <div className="split">
           <span>You, Maya & Leo</span>
           <button onClick={() => show(!feed)}>
-            {feed ? "Back to round" : "Feed"} →
+            {feed ? "Back to round" : "Round updates"} →
           </button>
         </div>
         <h2>{r.name || "New competition"}</h2>

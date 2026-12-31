@@ -2,6 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import HighfiveLogo from "@/components/HighfiveLogo";
+import { Settings, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { Flame, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
@@ -66,7 +68,7 @@ function ChallengesContent() {
   const [title, setTitle] = useState("");
   const [joinCode, setJoinCode] = useState(joinId || "");
   const [activeChallengeId, setActiveChallengeId] = useState<string | null>(
-    joinId
+    joinId,
   );
   const [entries, setEntries] = useState<ChallengeGoal[]>([]);
   const [loadingBoard, setLoadingBoard] = useState(true);
@@ -103,7 +105,7 @@ function ChallengesContent() {
     }
 
     const memberIds = Array.from(
-      new Set([user.id, ...(followRows || []).map((f) => f.following_id)])
+      new Set([user.id, ...(followRows || []).map((f) => f.following_id)]),
     );
 
     const [profilesRes, checkinsRes] = await Promise.all([
@@ -148,7 +150,10 @@ function ChallengesContent() {
         userId: id,
         name: prof?.display_name || prof?.username || "Highfive member",
         username: prof?.username || null,
-        streak: calculateStreak(datesByUser.get(id) || new Set<string>(), today),
+        streak: calculateStreak(
+          datesByUser.get(id) || new Set<string>(),
+          today,
+        ),
         totalCheckins: totalByUser.get(id) || 0,
         isMe: id === user.id,
       };
@@ -208,13 +213,13 @@ function ChallengesContent() {
             profileMap.get(r.user_id)?.username ||
             "Member",
           username: profileMap.get(r.user_id)?.username || null,
-        }))
+        })),
       );
       setActiveChallengeId(challengeId);
       setJoinCode(challengeId);
       setLoadingEntries(false);
     },
-    [supabase]
+    [supabase],
   );
 
   useEffect(() => {
@@ -234,7 +239,7 @@ function ChallengesContent() {
         .order("created_at", { ascending: false });
       if (!valid || !data) return;
       const list = Array.from(
-        new Map(data.map((g) => [g.challenge_id, g])).values()
+        new Map(data.map((g) => [g.challenge_id, g])).values(),
       );
       saveGroups(list);
       if (!activeChallengeId && list.length) {
@@ -251,7 +256,14 @@ function ChallengesContent() {
     return () => {
       valid = false;
     };
-  }, [userId, activeChallengeId, entries.length, loadingEntries, loadChallenge, supabase]);
+  }, [
+    userId,
+    activeChallengeId,
+    entries.length,
+    loadingEntries,
+    loadChallenge,
+    supabase,
+  ]);
 
   async function createGroupChallenge() {
     if (!userId || !title.trim()) return;
@@ -336,28 +348,18 @@ function ChallengesContent() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <header className="mb-8 flex items-start justify-between gap-4">
+        <header className="brand-row">
+          <HighfiveLogo />
           <div>
-            <h1 className="inline-flex items-center gap-2 text-3xl font-bold tracking-tight text-hf-text">
-              Competitions
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full bg-hf-primary"
-              />
-            </h1>
-            <p className="mt-1 text-sm text-hf-secondary">
-              Set your goals, share proof and vote on each commitment.
-            </p>
+            <Link href="/friends" aria-label="Friends">
+              <UsersRound />
+            </Link>
+            <Link href="/settings" aria-label="Settings">
+              <Settings />
+            </Link>
           </div>
-
-          <Link
-            href="/feed"
-            className="shrink-0 whitespace-nowrap pt-1 text-sm font-semibold text-hf-primary hover:opacity-80"
-          >
-            Feed →
-          </Link>
         </header>
-
+        <h1 className="text-[clamp(27px,8vw,34px)] mb-5">Competitions</h1>
         {error && (
           <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-3.5 text-sm text-[var(--hf-danger)]">
             {error}

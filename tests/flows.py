@@ -10,6 +10,7 @@ def encode(obj):return urlsafe_b64encode(json.dumps(obj).encode()).decode().rstr
 expiry=int(time.time())+3600
 session={'user':user,'expires_at':expiry,'access_token':encode({'alg':'HS256','typ':'JWT'})+'.'+encode({'sub':user['id'],'exp':expiry,'iat':expiry-3600})+'.ZmFrZQ','refresh_token':'fixture','token_type':'bearer'}
 fixtures={'hf_contests':[],'hf_entries':[],'hf_evidence':[],'hf_choices':[],'profiles':[],'follows':[],'goal_checkins':[],'hf_pledges':[],'hf_ballots':[],'hf_rounds':[]}
+fixtures.update(blocked_users=[],post_comments=[],post_highfives=[],feed_posts=[],goal_proofs=[])
 def intercept(r):
  req=r.request
  path=urlparse(req.url).path
@@ -24,7 +25,13 @@ def intercept(r):
   body=fixtures[table]
   if req.method=='POST':
    data=req.post_data_json
-   if table=='hf_contests':
+   if table in ['feed_posts','post_comments','post_highfives']:
+    assert data['user_id']==user['id']
+    assert 'notes' not in data and 'keepsakes' not in data
+    row=dict(id='social1',created_at='2026-12-30T00:00:00Z',**data)
+    body.append(row)
+    body=row
+   elif table=='hf_contests':
     body.append(dict(id='round1',**data))
     body={'id':'round1'}
    elif table=='hf_entries':body.append(dict(member=user['id'],withdrawn=False,**data))
@@ -117,6 +124,19 @@ with sync_playwright() as p:
   fixtures['hf_contests'][0]['ends']='2020-01-01T00:00:00Z'
   btn('Refresh')
   page.get_by_text('Group member · 1 of 1 goals met').wait_for()
+  assert not errors,errors
+  goto("Feed")
+  page.locator(".f-compose").click()
+  page.get_by_label("Post text").fill("Test update")
+  btn("Post")
+  page.get_by_text("Test update",exact=True).wait_for()
+  btn("Highfive")
+  btn("Comment")
+  page.get_by_label("Comment",exact=True).fill("Test comment")
+  btn("Send comment")
+  page.get_by_text("Test comment",exact=False).first.wait_for()
+  assert len(fixtures["feed_posts"])==1 and fixtures["feed_posts"][0]["goal_id"] is None
+  assert len(fixtures["post_highfives"])==1 and len(fixtures["post_comments"])==1
   assert not errors,errors
   print('Authenticated flows passed with simulated Supabase',base or 'mobile')
  except Exception:

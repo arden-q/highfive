@@ -259,3 +259,31 @@
 .rounds [role="alert"] {
   color: var(--hf-danger);
 }
+main.rounds {
+  max-width: var(--hf-width);
+  padding-inline: 20px;
+}
+.rounds .brand-row {
+  margin-bottom: 0;
+}
+.rounds .banner {
+  background:
+    radial-gradient(
+      circle at 96% 0,
+      #72d2ff55 0 12%,
+      #72d2ff22 12.5% 22%,
+      #72d2ff11 22.5% 33%,
+      transparent 33.5%
+    ),
+    linear-gradient(105deg, #10315c, #155c9a);
+  border-radius: 24px;
+  padding: 18px;
+}
+.rounds .primary {
+  background: #196dc8;
+  color: white;
+  border-radius: 20px;
+}
+.rounds .split .sub {
+  border-radius: 21px;
+}

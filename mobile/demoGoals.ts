@@ -28,6 +28,52 @@ const tables: Record<string, Row[]> = {
   goal_proofs: [],
   feed_posts: [],
 };
+if (process.env.HF_DEMO === "true") {
+  const names = [
+    "Sam Rivera",
+    "Nora Kim",
+    "Leo Park",
+    "Alex Morgan",
+    "Mia Cruz",
+  ];
+  tables.profiles = names.map((display_name, i) => ({
+    display_name,
+    id: i ? "friend" + i : "demo",
+    username: display_name.split(" ")[0].toLowerCase(),
+  }));
+  tables.follows = tables.profiles
+    .slice(1)
+    .map((p) => ({ follower_id: "demo", following_id: p.id }));
+  tables.feed_posts = [
+    "Completed competition goal: My first 10K",
+    "Finally played through the chorus without stopping. Any tips for changing chords faster?",
+    "Completed competition goal: Read four books this month",
+    "Three early mornings this week. Leaving my shoes by the door helped.",
+  ].map((content, i) => ({
+    content,
+    user_id: "friend" + (i + 1),
+    goal_id: i % 2 ? null : "win" + i,
+    id: "post" + i,
+    created_at: new Date(
+      Date.now() - [800, 3800, 7800, 12000][i] * 1000,
+    ).toISOString(),
+  }));
+  tables.post_comments = [
+    {
+      id: "one",
+      post_id: "post0",
+      user_id: "friend2",
+      content: "You made that last hill look easy!",
+      created_at: new Date().toISOString(),
+    },
+  ];
+  tables.post_highfives = ["friend2", "friend3", "friend4"].map((user_id) => ({
+    post_id: "post0",
+    user_id,
+  }));
+  tables.blocked_users = [];
+  tables.content_reports = [];
+}
 export function readSample(): State {
   return {
     ...sample,
@@ -92,6 +138,14 @@ export const previewDB = {
       values: Row[] = [];
     const query = {
       select() {
+        return query;
+      },
+      in(k: string, ids: unknown[]) {
+        rows = rows.filter((r) => ids.includes(r[k]));
+        return query;
+      },
+      limit(n: number) {
+        rows = rows.slice(0, n);
         return query;
       },
       order() {

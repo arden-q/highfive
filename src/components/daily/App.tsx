@@ -433,7 +433,7 @@ export default function App({
     <div className={"hf " + (s.light ? "light" : "")}>
       <main>
         <header>
-          <HighfiveLogo size={28} />
+          <HighfiveLogo />
           <div className="row">
             <button
               className="gear"
@@ -645,12 +645,18 @@ export default function App({
               <LockKeyhole /> Private ·{" "}
               {process.env.HF_DEMO === "true" ? "Preview only" : "Your account"}
             </p>
-            <button className="primary" onClick={() => write()}>
-              <PenLine /> Write a thought
-            </button>
+            <div className="journal-cover">
+              <span aria-hidden="true">
+                <NotebookPen />
+              </span>
+              <h2>What’s on your mind?</h2>
+              <button onClick={() => write()}>
+                <PenLine /> Write a thought
+              </button>
+            </div>
             {!s.notes.length ? (
               <div className="empty">
-                <BookOpen />A blank page for {fmt(day)}.
+                A blank page for {fmt(day)}.
                 <small>Write as much or as little as you like.</small>
               </div>
             ) : (

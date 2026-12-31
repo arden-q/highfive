@@ -171,13 +171,50 @@ export const templates = [
   ),
 ];
 export function starter(title: string) {
+  const topics = [
+    /\b(read|books?|novels?)\b/i,
+    /workout|exercise|fitness|gym/i,
+    /grades?|homework|exam|study/i,
+    /screen time|less scrolling|phone use/i,
+    /sav(e|ing)|budget/i,
+    /guitar|chords/i,
+    /learn|skill/i,
+    /morning|wake up/i,
+    /10\s?k\b/i,
+    /\bsat\b/i,
+  ];
   const match =
     templates.find((t) => t.title === title) ||
-    (/\bsat\b/i.test(title)
-      ? templates[9]
-      : /10\s?k/i.test(title)
-        ? templates[8]
-        : undefined);
+    templates[
+      [9, 8, 5, 3, 4, 7, 2, 1, 0, 6].find((i) => topics[i].test(title)) ?? -1
+    ];
+  if (match === templates[4] && title !== match.title)
+    return {
+      ...match,
+      milestones: [
+        "Set a savings target",
+        "Reach halfway",
+        "Meet my savings target",
+      ],
+    };
+  if (match === templates[0] && title !== match.title)
+    return {
+      ...match,
+      milestones: [
+        "Choose what to read",
+        "Reach the halfway mark",
+        "Finish my reading list",
+      ],
+    };
+  if (match === templates[9] && title !== match.title)
+    return {
+      ...match,
+      milestones: [
+        "Take a practice test",
+        "Improve my weakest section",
+        "Reach my target score",
+      ],
+    };
   return (
     match ||
     plan(
@@ -230,12 +267,10 @@ export function schedule(
       )
     : available;
   const n = Math.max(1, Math.min(actions.length, sessions || 3, days.length));
-  return actions
-    .slice(0, n)
-    .map((title, i) => ({
-      title,
-      day: days[Math.floor((i * days.length) / n)],
-    }));
+  return actions.slice(0, n).map((title, i) => ({
+    title,
+    day: days[Math.floor((i * days.length) / n)],
+  }));
 }
 export function addActions(
   items: Item[],

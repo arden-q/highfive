@@ -16,6 +16,10 @@ These files propose new objects and deliberately do not replace existing ones. I
 
 6. Optional for 2.1 only, database/partners-2.1.sql adds hf_goal_partners with RLS, revokes client table access and grants only authenticated callers access to the hf_partners function. Verify UUIDs, unique usernames, goal ownership, milestone status, mutual follows and blocked_users columns against the live schema before staging. Verify the function owner and privileges. Test two mutual followers and an outsider. An invite exposes the goal title. Acceptance exposes milestone counts and completion. Check disconnect, unfollow and block behavior. A block hides invitations and progress while active. Messaging works independently of this migration.
 
+### Feed in 2.1
+
+This update includes no schema changes. Check feed_posts with a nullable goal_id, post_comments, post_highfives, profiles, follows, blocked_users, content_reports and goal_proofs against the existing policies. Verify author-only inserts and deletes, audience restrictions, blocked accounts, comments and reactions using separate staging accounts. Feed filters are presentation controls. RLS must protect the underlying data. Text updates and confirmed achievement posts use feed_posts with goal_id set to null. No journal data is requested by Feed.
+
 ### Goals in 2.1
 
 The existing planner and adapter support goal actions and private keepsakes without additional columns. Verify that hf_daily_plans is owner-only and keep its JSON out of logs. Test saving a goal, editing Today, reloading and switching accounts. A goal and its planner update are separate writes. If a revision conflict occurs, reload and restore the missing actions or keepsakes.

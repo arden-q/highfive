@@ -39,7 +39,7 @@ const client = connect(
   },
 );
 export function createClient() {
-  if (process.env.HF_DEMO === "true" && location.hash.startsWith("#/goals"))
+  if (process.env.HF_DEMO === "true" && /^#\/(goals|feed)/.test(location.hash))
     return previewDB as unknown as typeof client;
   return client;
 }
