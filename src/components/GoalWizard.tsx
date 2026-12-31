@@ -1,6 +1,5 @@
 "use client";
 
-import { PlanDraft } from "./journey/PlanDraft";
 import {
   schedule,
   starter,
@@ -263,19 +262,6 @@ export default function GoalWizard({
             </div>
           )}
 
-          {step === 0 && personal && title.trim() && (
-            <PlanDraft
-              key={title}
-              title={title}
-              apply={(draft) => {
-                setMilestones(draft.milestones);
-                propose(draft.actions);
-                setWeeklyCommitment(String(draft.actions.length));
-                plan([]);
-                setStep(1);
-              }}
-            />
-          )}
           {step === 1 && (
             <div className="space-y-5">
               <div>

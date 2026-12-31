@@ -24,8 +24,6 @@ This update includes no schema changes. Check feed_posts with a nullable goal_id
 
 The existing planner and adapter support goal actions and private keepsakes without additional columns. Verify that hf_daily_plans is owner-only and keep its JSON out of logs. Test saving a goal, editing Today, reloading and switching accounts. A goal and its planner update are separate writes. If a revision conflict occurs, reload and restore the missing actions or keepsakes.
 
-AI suggestions are optional. An available on-device model is preferred. For server drafts set HF_GOAL_MODEL to a supported model ID and AI_GATEWAY_API_KEY in the server environment only. Configure NEXT_PUBLIC_SITE_URL with your trusted HTTPS app origin for iOS. A signed-in request sends the goal title to the configured provider. Review provider data handling and configure spending limits and throttling before enabling. The included per-user cooldown is local to each server instance. An editable starter plan is available without a provider.
-
 Do not weaken RLS to resolve an error. The new migrations do not change the existing goals tables or their policies. Check that the existing avatars bucket permits intended public reads and owner-only writes by UUID prefix. Keep goal-proofs private. Failed upload batches can leave unreferenced objects. Add a cleanup job and verify account deletion before production.
 
 ## 3. Connected behavior

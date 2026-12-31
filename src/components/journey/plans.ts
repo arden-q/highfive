@@ -334,19 +334,3 @@ export function recover(
         : x,
     );
 }
-export function parsePlan(raw: string) {
-  const parsed = JSON.parse(
-    raw.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, ""),
-  );
-  function list(v: unknown): string[] {
-    if (
-      !Array.isArray(v) ||
-      v.length < 1 ||
-      v.length > 7 ||
-      !v.every((x) => typeof x === "string" && x.trim() && x.length <= 150)
-    )
-      throw Error("Invalid plan");
-    return v.map((x) => x.trim());
-  }
-  return { actions: list(parsed.actions), milestones: list(parsed.milestones) };
-}

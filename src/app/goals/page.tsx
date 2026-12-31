@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Garden from "@/components/journey/Garden";
-import { QuickPlan } from "@/components/journey/PlanDraft";
 import Journey from "@/components/journey/Journey";
 import Discover, { type Seed } from "@/components/journey/Discover";
 import { usePartners, PartnerList } from "@/components/journey/Partners";
@@ -870,7 +869,6 @@ export default function Home() {
           <>
             {tab === "My goals" && (
               <>
-                {userId && <QuickPlan start={start} />}
                 <div className="j-head">
                   <h2>
                     In progress <small>{shown.length}</small>

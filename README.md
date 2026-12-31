@@ -14,13 +14,11 @@ Open **Feed** to post a text update, filter by recent authors or wins, leave a c
 
 In **Goals → Achievements**, select a plant to see its goal. Milestones grow buds and completed goals bloom. A flower links to the matching achievement. Reopening or removing a goal changes its plant. The garden is generated from your current goal data.
 
-Open **Goals → Plan with AI**, enter a goal and review the proposed milestones and first week. The native iOS build tries Apple Foundation Models when available. The web app can use a supported browser model. The optional server route needs configuration. If generation fails the planner labels its suggestions as templates.
-
 ## Try Goals
 
 Open **Goals → Discover** and choose a template or the monthly challenge. Edit milestones, set your weekly commitment and optionally schedule the first week in Today. Under **My goals → More**, adjust the plan, add a personal reward, invite a partner or finish the goal. In **Achievements**, preview the information you want to share or export a card. Personal milestone updates no longer generate feed posts. Prior posts remain unchanged.
 
-The planner stores private before and after thumbnails, reflections, rewards and future messages. A future message is hidden in the interface until completion. It is not encrypted or time-locked. See [setup notes](START-HERE.md) for the optional partner and AI integrations.
+The planner stores private before and after thumbnails, reflections, rewards and future messages. A future message is hidden in the interface until completion. It is not encrypted or time-locked. See [setup notes](START-HERE.md) for the optional partner integration.
 
 ## Quick test on a Mac
 
