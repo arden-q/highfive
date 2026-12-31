@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppHeader } from "@/components/BottomNav";
 import Link from "next/link";
-import { Flame, Trophy, Users } from "lucide-react";
+import { Flame, Trash2, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import MultiRound from "@/components/MultiRound";
 import PeerReview from "@/components/PeerReview";
@@ -66,6 +66,9 @@ function ChallengesContent() {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [groups, setGroups] = useState<GroupItem[]>([]);
+  const [countsByGroup, setCountsByGroup] = useState<Record<string, number>>(
+    {},
+  );
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
   const [title, setTitle] = useState("");
   const [joinCode, setJoinCode] = useState(joinId || "");
@@ -75,15 +78,50 @@ function ChallengesContent() {
   const [entries, setEntries] = useState<ChallengeGoal[]>([]);
   const [loadingBoard, setLoadingBoard] = useState(true);
   const [loadingEntries, setLoadingEntries] = useState(false);
+  const [busyGroupId, setBusyGroupId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const upsertGroup = useCallback((group: GroupItem) => {
-    setGroups((prev) => {
-      const filtered = prev.filter((g) => g.challenge_id !== group.challenge_id);
-      return [group, ...filtered];
-    });
-  }, []);
+  const refreshGroupCounts = useCallback(
+    async (groupList: GroupItem[]) => {
+      if (groupList.length === 0) {
+        setCountsByGroup({});
+        return;
+      }
+
+      const ids = groupList.map((g) => g.challenge_id);
+      const { data } = await supabase
+        .from("goals")
+        .select("challenge_id")
+        .in("challenge_id", ids);
+
+      const nextCounts: Record<string, number> = {};
+      for (const id of ids) {
+        nextCounts[id] = 0;
+      }
+      for (const row of data || []) {
+        if (row.challenge_id) {
+          nextCounts[row.challenge_id] = (nextCounts[row.challenge_id] || 0) + 1;
+        }
+      }
+      setCountsByGroup(nextCounts);
+    },
+    [supabase],
+  );
+
+  const upsertGroup = useCallback(
+    (group: GroupItem) => {
+      setGroups((prev) => {
+        const filtered = prev.filter(
+          (g) => g.challenge_id !== group.challenge_id,
+        );
+        const updated = [group, ...filtered];
+        void refreshGroupCounts(updated);
+        return updated;
+      });
+    },
+    [refreshGroupCounts],
+  );
 
   const loadLeaderboard = useCallback(async () => {
     setLoadingBoard(true);
@@ -233,6 +271,7 @@ function ChallengesContent() {
       );
       setActiveChallengeId(challengeId);
       setJoinCode(challengeId);
+      setCountsByGroup((prev) => ({ ...prev, [challengeId]: rows.length }));
       setLoadingEntries(false);
     },
     [supabase],
@@ -263,11 +302,15 @@ function ChallengesContent() {
             .filter((g): g is { title: string; challenge_id: string } =>
               Boolean(g.challenge_id),
             )
-            .map((g) => [g.challenge_id, { title: g.title, challenge_id: g.challenge_id }]),
+            .map((g) => [
+              g.challenge_id,
+              { title: g.title, challenge_id: g.challenge_id },
+            ]),
         ).values(),
       );
 
       setGroups(uniqueGroups);
+      void refreshGroupCounts(uniqueGroups);
 
       const targetId = activeChallengeId || uniqueGroups[0]?.challenge_id || null;
       if (targetId) {
@@ -278,7 +321,7 @@ function ChallengesContent() {
     return () => {
       active = false;
     };
-  }, [userId, activeChallengeId, loadChallenge, supabase]);
+  }, [userId, activeChallengeId, loadChallenge, refreshGroupCounts, supabase]);
 
   async function createGroupChallenge() {
     if (!userId || !title.trim()) return;
@@ -351,6 +394,40 @@ function ChallengesContent() {
     await loadChallenge(code);
   }
 
+  async function removeGroupChallenge(challengeId: string) {
+    if (!userId) return;
+    setBusyGroupId(challengeId);
+    setError("");
+    setMessage("");
+
+    const { error: delErr } = await supabase
+      .from("goals")
+      .delete()
+      .eq("user_id", userId)
+      .eq("challenge_id", challengeId);
+
+    setBusyGroupId(null);
+
+    if (delErr) {
+      setError(delErr.message);
+      return;
+    }
+
+    const remaining = groups.filter((g) => g.challenge_id !== challengeId);
+    setGroups(remaining);
+    void refreshGroupCounts(remaining);
+    setMessage("Removed competition from your groups.");
+
+    if (activeChallengeId === challengeId) {
+      if (remaining.length > 0) {
+        await loadChallenge(remaining[0].challenge_id);
+      } else {
+        setActiveChallengeId(null);
+        setEntries([]);
+      }
+    }
+  }
+
   async function copyInviteLink() {
     if (!activeChallengeId || typeof window === "undefined") return;
     const origin =
@@ -390,21 +467,66 @@ function ChallengesContent() {
         )}
 
         {groups.length > 0 && (
-          <label className="mb-4 block text-sm text-hf-secondary">
-            Your groups
-            <select
-              className="mt-2 w-full rounded-xl bg-hf-surface p-3 text-hf-text"
-              value={activeChallengeId || ""}
-              disabled={loadingEntries}
-              onChange={(e) => void loadChallenge(e.target.value)}
-            >
-              {groups.map((g) => (
-                <option key={g.challenge_id} value={g.challenge_id}>
-                  {g.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <section className="mb-5">
+            <h2 className="mb-2.5 text-sm font-semibold text-hf-secondary">
+              Your groups ({groups.length})
+            </h2>
+            <div className="space-y-2">
+              {groups.map((g) => {
+                const isSelected = activeChallengeId === g.challenge_id;
+                const memberCount = countsByGroup[g.challenge_id] ?? 1;
+
+                return (
+                  <div
+                    key={g.challenge_id}
+                    className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition ${
+                      isSelected
+                        ? "border-hf-primary bg-hf-surface"
+                        : "border-hf-border bg-hf-card hover:bg-hf-surface"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void loadChallenge(g.challenge_id)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <p className="truncate text-sm font-bold text-hf-text">
+                        {g.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-hf-secondary">
+                        Code: {g.challenge_id.slice(0, 8)} · {memberCount}{" "}
+                        {memberCount === 1 ? "member" : "members"}
+                      </p>
+                    </button>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void loadChallenge(g.challenge_id)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          isSelected
+                            ? "bg-hf-primary text-white"
+                            : "bg-hf-surface text-hf-primary"
+                        }`}
+                      >
+                        {isSelected ? "Viewing" : "Open"}
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label={`Delete ${g.title}`}
+                        disabled={busyGroupId === g.challenge_id}
+                        onClick={() => void removeGroupChallenge(g.challenge_id)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-hf-secondary hover:bg-[var(--hf-danger-bg)] hover:text-[var(--hf-danger)] disabled:opacity-40"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         {activeChallengeId && (
