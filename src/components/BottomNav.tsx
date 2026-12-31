@@ -4,26 +4,27 @@ import { Suspense, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Sun,
+  CalendarDays,
   Target,
-  PanelsTopLeft,
+  Newspaper,
   Timer,
   User,
-  BookOpen,
+  Notebook,
   Trophy,
-  LayoutGrid,
+  UserRound,
   Users,
   Settings,
   Bell,
   X,
 } from "lucide-react";
 
+import HighfiveLogo from "./HighfiveLogo";
 const tabs = [
-  ["/today", "Today", Sun],
+  ["/today", "Today", CalendarDays],
   ["/goals", "Goals", Target],
-  ["/feed", "Feed", PanelsTopLeft],
+  ["/feed", "Feed", Newspaper],
   ["/challenges", "Compete", Trophy],
-  ["/journal", "Journal", BookOpen],
+  ["/journal", "Journal", Notebook],
 ] as const;
 const menu = [
   ["/focus", "Focus", Timer],
@@ -34,8 +35,8 @@ const menu = [
 ] as const;
 
 function BottomNavInner() {
-  const path = usePathname();
   const panel = useRef<HTMLDialogElement>(null);
+  const path = usePathname();
   if (path === "/login" || path === "/signup") return null;
   return (
     <>
@@ -46,20 +47,15 @@ function BottomNavInner() {
             href={href}
             aria-current={path === href ? "page" : undefined}
           >
-            <Icon />
+            <span>
+              <Icon />
+            </span>
             {label}
           </Link>
         ))}
-        <button
-          aria-haspopup="dialog"
-          data-active={menu.some(([url]) => path.startsWith(url))}
-          onClick={() => panel.current?.showModal()}
-        >
-          <LayoutGrid />
-          More
-        </button>
       </nav>
       <dialog
+        id="hf-tools"
         ref={panel}
         className="day-menu"
         aria-label="More tools"
@@ -88,6 +84,39 @@ function BottomNavInner() {
           </section>
         </div>
       </dialog>
+    </>
+  );
+}
+
+export function AppHeader({ reminders }: { reminders?: () => void }) {
+  return (
+    <>
+      <header className="brand-row">
+        <HighfiveLogo />
+        <div>
+          {reminders ? (
+            <button aria-label="Reminders and Lock Screen" onClick={reminders}>
+              <Bell />
+            </button>
+          ) : (
+            <Link href="/activity" aria-label="Activity">
+              <Bell />
+            </Link>
+          )}
+          <button
+            className="account-menu"
+            aria-label="More"
+            aria-haspopup="dialog"
+            onClick={() =>
+              document
+                .querySelector<HTMLDialogElement>("#hf-tools")
+                ?.showModal()
+            }
+          >
+            <UserRound />
+          </button>
+        </div>
+      </header>
     </>
   );
 }

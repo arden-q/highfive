@@ -287,3 +287,22 @@ main.rounds {
 .rounds .split .sub {
   border-radius: 21px;
 }
+.rounds .banner {
+  background:
+    radial-gradient(
+      circle at 98% 0,
+      #fff7 0 12%,
+      #fff4 12.5% 22%,
+      #fff2 22.5% 33%,
+      transparent 33.5%
+    ),
+    linear-gradient(110deg, #b9e5ff, #85c8ff);
+  color: #101820;
+}
+.rounds .banner :is(span, button, h2, li, small) {
+  color: #142632;
+}
+.rounds .primary {
+  color: var(--hf-cta-text);
+  background: var(--hf-cta);
+}

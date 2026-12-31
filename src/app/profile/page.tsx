@@ -370,7 +370,7 @@ export default function ProfilePage() {
           {/* Profile header */}
           <section className="pb-7">
             <div className="flex items-center gap-4 sm:gap-6">
-              <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-hf-surface bg-gradient-to-br from-[#398beb] to-[#174a85] text-2xl font-bold text-white sm:h-24 sm:w-24 sm:text-3xl">
+              <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-hf-surface bg-[var(--hf-sky)] text-2xl font-bold text-black sm:h-24 sm:w-24 sm:text-3xl">
                 {profile.avatar_url ? (
                   <img
                     src={profile.avatar_url}

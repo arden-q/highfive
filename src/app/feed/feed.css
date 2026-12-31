@@ -360,3 +360,37 @@
     font-size: 12px;
   }
 }
+.social .f-compose {
+  background: var(--hf-surface);
+  border: 0;
+}
+.social article {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hf-border);
+  background: none;
+  padding: 12px 0 16px;
+  box-shadow: none;
+}
+.f-win {
+  background:
+    radial-gradient(
+      circle at 100% 110%,
+      #fff9 0 10%,
+      #fff5 10.5% 19%,
+      #fff3 19.5% 27%,
+      transparent 27.5%
+    ),
+    linear-gradient(112deg, #bde5ff, #85c8ff);
+  color: #101820;
+}
+.social .f-win small {
+  color: #1a3c50;
+}
+.f-tabs button[aria-pressed="true"] {
+  border-bottom: 3px solid var(--hf-brand);
+}
+.social .f-line .f-primary {
+  background: var(--hf-cta);
+  color: var(--hf-cta-text);
+}

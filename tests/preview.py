@@ -8,12 +8,13 @@ with sync_playwright() as p:
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(Path('preview/index.html').resolve().as_uri())
- assert page.title()=="Highfive 2.1"
- page.get_by_text("2.1",exact=True).first.wait_for()
+ assert page.title()=="Highfive 2.2"
+ page.locator('.hf.light').wait_for()
+ assert page.locator('nav a').all_inner_texts()==['Today','Goals','Feed','Compete','Journal']
  def click(t):page.get_by_text(t,exact=True).first.click()
  for w in [320,375,393,430]:
   page.set_viewport_size({'width':w,'height':852})
-  page.wait_for_selector('.hero')
+  page.wait_for_selector('.priority-panel')
   assert page.locator('nav').bounding_box()['y']<852
   assert page.evaluate('document.body.scrollWidth<=innerWidth')
   page.get_by_label("Reminders and Lock Screen").click()
@@ -22,9 +23,20 @@ with sync_playwright() as p:
   assert "Finish design presentation" in page.locator('dialog[open]').inner_text()
   assert page.locator('dialog[open]').evaluate('d=>d.scrollWidth<=d.clientWidth')
   click('Close preview')
-  click('Add task')
+  page.get_by_role('button',name='Add task',exact=True).click()
   assert page.locator('dialog[open]').evaluate('d=>d.scrollWidth<=d.clientWidth')
   page.get_by_role('button',name='Close').click()
+ page.locator(".priority-name").click()
+ page.get_by_role("button",name="Close").click()
+ page.get_by_role("link",name="Start focus").click()
+ page.get_by_role("button",name="Pause",exact=True).click()
+ page.get_by_role("link",name="Today",exact=True).click()
+ page.get_by_role("button",name="Complete Finish design presentation").click()
+ assert page.locator(".priority-name").inner_text()=="Study for biology quiz"
+ assert page.locator(".progress-ring").inner_text()=="3/6"
+ page.locator(".day-list summary").click()
+ page.get_by_role("button",name="Reopen Finish design presentation").click()
+ assert page.locator(".progress-ring").inner_text()=="2/6"
  click('Journal')
  click('Write a thought')
  page.get_by_label('Journal entry').fill('Private example')
@@ -49,7 +61,7 @@ with sync_playwright() as p:
  page.get_by_text('2 of 3 goals met').wait_for()
  click('Repeat for next period →')
  assert page.get_by_label('Goal 3',exact=True).input_value()=='Learn scales'
- click('More')
+ page.get_by_role('button',name='More',exact=True).first.click()
  click('Focus')
  click('Start')
  click('Pause')
@@ -57,9 +69,13 @@ with sync_playwright() as p:
  click('Private example')
  click('Done')
  page.get_by_role('link',name='Today',exact=True).click()
+ page.get_by_role('button',name='More',exact=True).first.click()
  page.get_by_role('link',name='Settings').click()
- click('What’s new in Highfive 2.1')
+ click('What’s new in Highfive 2.2')
  page.get_by_text("On iPhone.",exact=True).wait_for()
+ click('Dark Mode')
+ page.reload()
+ page.wait_for_selector('html:not(.light)')
  page.get_by_text('Light Mode',exact=True).first.click()
  page.get_by_role('link',name='Today',exact=True).click()
  page.wait_for_selector('.hf.light')

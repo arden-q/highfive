@@ -8,7 +8,7 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     const saved = localStorage.getItem("hf_theme");
-    if (saved === "light") {
+    if (saved !== "dark") {
       document.documentElement.classList.add("light");
       setIsLight(true);
     }

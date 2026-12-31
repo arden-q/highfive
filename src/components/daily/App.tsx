@@ -1,11 +1,11 @@
 "use client";
-import HighfiveLogo from "@/components/HighfiveLogo";
+import { AppHeader } from "@/components/BottomNav";
 import DevicePanel from "./DevicePanel";
-import { Bell, Timer } from "lucide-react";
+import { Timer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
-  Settings,
+  Play,
   CalendarDays,
   Plus,
   BookOpen,
@@ -46,7 +46,7 @@ import {
   toggle,
   conflict,
 } from "./model";
-import Lake from "./Lake";
+
 import "./style.css";
 const prompts = [
   "What’s on your mind?",
@@ -270,7 +270,13 @@ export default function App({
     tasks = all.filter((x) => !x.event),
     done = tasks.filter((x) => x.done),
     open = tasks.filter((x) => !x.done),
-    stars = open.filter((x) => x.star),
+    priority =
+      open.find((x) => x.star) ??
+      open.find((x) => x.priority === "High") ??
+      open[0],
+    queue = open
+      .filter((x) => x !== priority)
+      .sort((a, b) => Number(b.star) - Number(a.star)),
     left = s.items
       .filter((x) => !x.event && !x.done && x.day < day)
       .sort(order),
@@ -334,7 +340,7 @@ export default function App({
                   <i style={{ background: colors[x.category] || "#56b0ff" }} />
                   {x.category}
                 </span>
-                {mode === "carry" ? (
+                {mode === "queue" ? null : mode === "carry" ? (
                   fmt(x.day)
                 ) : (
                   <span>
@@ -372,6 +378,7 @@ export default function App({
             <small className="red">Schedule overlap</small>
           )}
         </button>
+        {mode === "queue" && x.time && <time>{clock(x.time)}</time>}
         {mode === "carry" || (mode === "review" && !x.done) ? (
           <button
             className="link"
@@ -432,35 +439,48 @@ export default function App({
   return (
     <div className={"hf " + (s.light ? "light" : "")}>
       <main>
-        <header>
-          <HighfiveLogo />
-          <div className="row">
-            <button
-              className="gear"
-              aria-label="Reminders and Lock Screen"
-              onClick={() => show("device")}
-            >
-              <Bell />
-            </button>
-            <Link className="gear" href="/settings" aria-label="Settings">
-              <Settings />
-            </Link>
-          </div>
-        </header>
+        <AppHeader reminders={() => show("device")} />
         {error ||
           (status === "Saving…" && <small role="status">Saving…</small>)}
-        <div className="between">
-          <h1>
-            {tab === "Today" && day !== today
-              ? fmt(day, { weekday: "long" })
-              : tab}
-          </h1>
-          {
+        <div className="between day-heading">
+          <div>
+            <h1>
+              {tab === "Today" && day !== today
+                ? fmt(day, { weekday: "long" })
+                : tab}
+            </h1>
             <button className="date" onClick={() => show("date")}>
-              {fmt(day, { month: "long", day: "numeric", year: "numeric" })}
+              {fmt(
+                day,
+                day === today
+                  ? { weekday: "long", month: "short", day: "numeric" }
+                  : { month: "long", day: "numeric", year: "numeric" },
+              )}
               <CalendarDays />
             </button>
-          }
+          </div>
+          {tab === "Today" && (
+            <button
+              className="progress-ring"
+              aria-label={`Review day · ${done.length} of ${tasks.length} tasks complete`}
+              title="Review day"
+              onClick={() => show("review")}
+            >
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="28" />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="28"
+                  pathLength="100"
+                  strokeDasharray={pct + " 100"}
+                />
+              </svg>
+              <span>
+                {done.length}/{tasks.length}
+              </span>
+            </button>
+          )}
         </div>
         {["Today", "Plan"].includes(tab) && (
           <>
@@ -473,7 +493,7 @@ export default function App({
                   onClick={() => pick(d)}
                 >
                   <span>{fmt(d, { weekday: "short" })}</span>
-                  {Number(d.slice(-2))}
+                  <b>{Number(d.slice(-2))}</b>
                   <i
                     className={
                       s.items.some((x) => x.day === d && !x.done) ? "mark" : ""
@@ -482,37 +502,112 @@ export default function App({
                 </button>
               ))}
             </div>
-            <div className="shortcuts">
-              <button onClick={() => go(tab === "Today" ? "Plan" : "Today")}>
-                <CalendarDays />
-                {tab === "Today" ? "Plan" : "Today"}
-              </button>
-              <Link href="/focus">
-                <Timer />
-                Focus
-              </Link>
-              <button className="new" onClick={() => edit(blank(day))}>
-                <Plus />
-                Add task
-              </button>
-            </div>
+            {tab === "Plan" && (
+              <div className="shortcuts">
+                <button onClick={() => go("Today")}>
+                  <CalendarDays />
+                  Today
+                </button>
+                <Link href="/focus">
+                  <Timer />
+                  Focus
+                </Link>
+                <button className="new" onClick={() => edit(blank(day))}>
+                  <Plus />
+                  Add task
+                </button>
+              </div>
+            )}
             {tab === "Today" ? (
               <>
-                <section className="hero">
-                  <Lake />
-                  <div>
-                    <span>Daily progress</span>
-                    <div className="score">
-                      {done.length} <small>of {tasks.length} tasks</small>
+                {priority && (
+                  <section className="priority-panel">
+                    <svg
+                      className="contours"
+                      aria-hidden="true"
+                      viewBox="0 0 200 160"
+                      preserveAspectRatio="none"
+                    >
+                      {[0, 1, 2, 3, 4, 5].map((i) => (
+                        <path
+                          key={i}
+                          d="M-20 180 C20 98 90 158 109 77 S179 33 211 -10"
+                          transform={`translate(${i * 12} ${i * 9})`}
+                        />
+                      ))}
+                    </svg>
+                    <div className="between">
+                      <span>
+                        {priority.star || priority.priority === "High"
+                          ? "Top priority"
+                          : "Next task"}
+                      </span>
+                      <button
+                        aria-label={"Prioritize " + priority.title}
+                        aria-pressed={priority.star}
+                        onClick={() => star(priority)}
+                      >
+                        <Star fill={priority.star ? "currentColor" : "none"} />
+                      </button>
                     </div>
-                    <div className="track">
-                      <i style={{ width: pct + "%" }} />
+                    <button
+                      className="priority-name"
+                      onClick={() => edit(priority)}
+                    >
+                      {priority.title}
+                    </button>
+                    <div className="priority-time">
+                      {priority.time ? clock(priority.time) : "Anytime"}
+                      {priority.minutes > 0
+                        ? " · " + priority.minutes + " min"
+                        : ""}
                     </div>
-                    <button onClick={() => show("review")}>
-                      Review day <ArrowRight />
+                    <div className="priority-actions">
+                      <Link
+                        href={
+                          "/focus?minutes=" +
+                          (priority.minutes || 25) +
+                          (priority.goal
+                            ? "&goalId=" + encodeURIComponent(priority.goal)
+                            : "")
+                        }
+                        onClick={() => {
+                          try {
+                            sessionStorage.setItem(
+                              "hf_start_focus",
+                              String(Date.now()),
+                            );
+                          } catch {}
+                        }}
+                      >
+                        <Play fill="currentColor" />
+                        Start focus
+                      </Link>
+                      <button
+                        aria-label={"Complete " + priority.title}
+                        onClick={() => tick(priority)}
+                      >
+                        <Check />
+                        Done
+                      </button>
+                    </div>
+                  </section>
+                )}
+                <div className="between next-head">
+                  <h3>Up next</h3>
+                  <div className="row">
+                    <button onClick={() => go("Plan")}>
+                      <CalendarDays />
+                      Plan
+                    </button>
+                    <button
+                      aria-label="Add task"
+                      onClick={() => edit(blank(day))}
+                    >
+                      <Plus />
                     </button>
                   </div>
-                </section>
+                </div>
                 {left.length > 0 && (
                   <details>
                     <summary>
@@ -521,46 +616,34 @@ export default function App({
                     {left.map((x) => row(x, "carry"))}
                   </details>
                 )}
-                {section("Top priorities", stars)}
-                {!stars.length && open.length > 0 && (
-                  <p>Tap a star to choose your top priorities.</p>
-                )}
-                <div className="between">
-                  <h3>To-do list</h3>
-                  <span className="remaining">
-                    {open.filter((x) => !x.star).length} left
-                  </span>
+                <div className="day-list">
+                  {queue.map((x) => row(x, "queue"))}
+                  {!queue.length && (
+                    <button className="action" onClick={() => edit(blank(day))}>
+                      {!tasks.length ? <Sunrise /> : <Plus />}
+                      {!tasks.length
+                        ? "Add your first task"
+                        : priority
+                          ? "Add another task"
+                          : "All done · Add a task"}
+                    </button>
+                  )}
+                  {done.length > 0 && (
+                    <details>
+                      <summary>
+                        Completed <em>{done.length}</em>
+                        <ChevronRight />
+                      </summary>
+                      {done.map((x) => row(x))}
+                    </details>
+                  )}
                 </div>
-                {!tasks.length ? (
-                  <button
-                    className="card empty"
-                    onClick={() => edit(blank(day))}
-                  >
-                    <Sunrise />
-                    What would make today a good day?
-                    <small>Add your first task</small>
-                  </button>
-                ) : (
-                  <div className="card">
-                    {open.filter((x) => !x.star).map((x) => row(x))}
-                    {!open.filter((x) => !x.star).length && (
-                      <p>
-                        {open.length
-                          ? "All open tasks are priorities."
-                          : "Everything’s done for the day."}
-                      </p>
-                    )}
-                    {done.length > 0 && (
-                      <details>
-                        <summary>
-                          <CheckCheck /> Completed ({done.length})
-                        </summary>
-                        {done.map((x) => row(x))}
-                      </details>
-                    )}
-                  </div>
-                )}
                 {section("Events & deadlines", up.slice(0, 4), "up")}
+                <button className="card action" onClick={() => show("review")}>
+                  <CheckCheck />
+                  Review day
+                  <ChevronRight />
+                </button>
                 <button className="card action" onClick={() => write()}>
                   <NotebookPen />
                   What’s on your mind?

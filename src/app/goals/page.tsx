@@ -11,7 +11,7 @@ import { addActions } from "@/components/journey/plans";
 import { initial, key, type State } from "@/components/daily/model";
 import { syncDevice } from "@/components/daily/device";
 import "@/components/journey/journey.css";
-import { Plus, Settings, Compass, Trophy, Target } from "lucide-react";
+import { Plus, Compass, Trophy, Target } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { compressImageFile } from "@/lib/compressImage";
 import PersonalGoalModal from "@/components/PersonalGoalModal";
@@ -24,7 +24,7 @@ import {
   MilestoneStatus,
   Proof,
 } from "@/types/goals";
-import HighfiveLogo from "@/components/HighfiveLogo";
+import {AppHeader} from "@/components/BottomNav";
 
 function getLocalDate(date: Date) {
   const year = date.getFullYear();
@@ -832,14 +832,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-7 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
-        <header className="brand-row">
-          <HighfiveLogo />
-          <div>
-            <Link href="/settings" aria-label="Settings">
-              <Settings />
-            </Link>
-          </div>
-        </header>
+        <AppHeader/>
         <h1 className="goal-title">Goals</h1>
         <div className="j-tabs" aria-label="Goal views">
           {["My goals", "Discover", "Achievements"].map((name) => (

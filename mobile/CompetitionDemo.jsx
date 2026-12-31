@@ -1,4 +1,4 @@
-import HighfiveLogo from "@/components/HighfiveLogo";
+import {AppHeader} from "@/components/BottomNav";
 import React, { useState } from "react";
 import "@/components/round.css";
 export default function CompetitionDemo() {
@@ -144,7 +144,7 @@ export default function CompetitionDemo() {
   const names = ["You", "Maya", "Leo"];
   return (
     <main className="rounds">
-      <div className="brand-row"><HighfiveLogo/></div>
+      <AppHeader/>
       <header className="split">
         <h1>Competitions</h1>
         <button className="sub" onClick={() => add(create())}>

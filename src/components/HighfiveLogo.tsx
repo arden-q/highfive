@@ -12,34 +12,22 @@ export default function HighfiveLogo({
   showWordmark = true,
 }: HighfiveLogoProps) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+    <span className={`hf-logo ${className}`}>
       <svg
-        width={size}
+        width={size * 1.35}
         height={size}
-        viewBox="0 0 32 32"
+        viewBox="0 0 36 26"
         fill="none"
-        xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="shrink-0"
       >
-        <rect x="2" y="2" width="28" height="28" rx="9" fill="#247fe8" />
-        {/* Rising momentum bars */}
         <path
-          d="M10.5 20.5V15.5M16 20.5V11.5M21.5 20.5V14"
-          stroke="white"
-          strokeWidth="2.4"
+          d="M3 22L11 4 M14 22L22 4 M25 22L33 4"
+          stroke="currentColor"
+          strokeWidth="5"
           strokeLinecap="round"
         />
-        {/* Accent dot */}
-        <circle cx="21.5" cy="9.5" r="1.75" fill="white" />
       </svg>
-
-      {showWordmark && (
-        <span className="inline-flex items-center gap-1.5 text-xl font-bold tracking-tight text-hf-text">
-          highfive
-          <span className="hf-version">2.1</span>
-        </span>
-      )}
+      {showWordmark && <span>highfive</span>}
     </span>
   );
 }

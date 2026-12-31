@@ -30,11 +30,11 @@ export async function achievementCard(text: string) {
     340 + rows.reduce((h, r) => h + (r.heading ? 78 : 56), 0),
   );
   const gradient = ctx.createLinearGradient(0, 0, 1080, canvas.height);
-  gradient.addColorStop(0, "#152f51");
-  gradient.addColorStop(1, "#060b14");
+  gradient.addColorStop(0, "#303236");
+  gradient.addColorStop(1, "#17181a");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 1080, canvas.height);
-  ctx.fillStyle = "#70b6ff";
+  ctx.fillStyle = "#85c8ff";
   ctx.font = "bold 32px sans-serif";
   ctx.fillText("GOAL ACHIEVED", 85, 117);
   let y = 165;
@@ -44,9 +44,19 @@ export async function achievementCard(text: string) {
     y += heading ? 78 : 56;
     ctx.fillText(line, 85, y);
   }
-  ctx.fillStyle = "#55a5ff";
+  ctx.fillStyle = "#85c8ff";
   ctx.font = "bold 44px sans-serif";
-  ctx.fillText("highfive •", 85, canvas.height - 70);
+  ctx.strokeStyle = "#85c8ff";
+  ctx.lineCap = "round";
+  ctx.lineWidth = 8;
+  for (const x of [90, 108, 126]) {
+    ctx.beginPath();
+    ctx.moveTo(x, canvas.height - 71);
+    ctx.lineTo(x + 13, canvas.height - 100);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "white";
+  ctx.fillText("highfive", 158, canvas.height - 70);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
   );

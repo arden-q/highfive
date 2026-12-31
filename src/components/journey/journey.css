@@ -660,3 +660,72 @@ body:has(.j-sheet[open]) {
 .journey {
   box-shadow: 0 6px 22px #011e3b08;
 }
+
+.j-tabs {
+  background: none;
+  border-radius: 0;
+  gap: 10px;
+  padding: 0;
+  border-bottom: 1px solid var(--hf-border);
+  margin-bottom: 18px;
+}
+.j-tabs button {
+  font-size: clamp(13px, 3.6vw, 15px);
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+  min-height: 46px;
+}
+.j-tabs button[aria-pressed="true"] {
+  box-shadow: none;
+  background: none;
+  color: var(--hf-text);
+  border-color: var(--hf-brand);
+  font-weight: 690;
+}
+.j-head button,
+.j-buttons button:first-child,
+.j-next button,
+.j-empty button {
+  background: var(--hf-cta);
+  color: var(--hf-cta-text);
+  border-radius: 24px;
+}
+.quick-plan {
+  background: var(--hf-active-bg);
+  border: 0;
+}
+.quick-plan summary span {
+  color: #101820;
+  background: var(--hf-sky);
+}
+.quick-plan .j-tools > button {
+  background: var(--hf-cta);
+  color: var(--hf-cta-text);
+}
+.journey {
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--hf-border);
+  padding: 20px 0;
+  background: transparent;
+}
+.j-next {
+  background: var(--hf-surface);
+}
+.j-feature {
+  background: linear-gradient(112deg, #bde5ff, #85c8ff);
+  color: #101820;
+}
+.j-feature p,
+.j-feature span {
+  color: #1b394c;
+}
+.j-feature button {
+  color: white;
+  background: #141518;
+}
+.j-feature:after,
+.j-feature:before {
+  border-color: #ffffff99;
+}

@@ -40,7 +40,7 @@ const demo = process.env.HF_DEMO === "true";
 try {
   document.documentElement.classList.toggle(
     "light",
-    localStorage.getItem("hf_theme") === "light",
+    localStorage.getItem("hf_theme") !== "dark",
   );
 } catch {}
 // Keep older root-relative links inside the native hash router.

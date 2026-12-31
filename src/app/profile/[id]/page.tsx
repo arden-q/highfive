@@ -236,7 +236,7 @@ function UserProfileContent() {
         </div>
 
         <section className="flex flex-wrap items-center gap-6 py-7">
-          <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-hf-surface bg-gradient-to-br from-[#398beb] to-[#174a85] text-3xl font-bold text-white">
+          <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-hf-surface bg-[var(--hf-sky)] text-3xl font-bold text-black">
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}

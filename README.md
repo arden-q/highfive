@@ -1,6 +1,12 @@
-# Highfive 2.1
+# Highfive 2.2
 
 One repository for the Next.js web app, Capacitor iOS app, and an offline interactive demo. The demo resets on reload. Connected mode uses your existing Highfive Supabase project.
+
+## What changed in 2.2
+
+Light mode is the default on a new device. Existing theme choices carry over. Tap the profile icon at the top of any main tab to find Focus, Friends, Activity, Profile and Settings. Choose graphite dark mode in Settings.
+
+Today highlights the first starred task by scheduled time, then the first high-priority task, then the next open task. Tap its title to edit, start a focus session for its planned duration or mark it done. Tap the progress ring for daily review. Plan opens the schedule. This visual update requires no new database objects.
 
 ## Social feed and garden
 
@@ -10,7 +16,7 @@ In **Goals → Achievements**, select a plant to see its goal. Milestones grow b
 
 Open **Goals → Plan with AI**, enter a goal and review the proposed milestones and first week. The native iOS build tries Apple Foundation Models when available. The web app can use a supported browser model. The optional server route needs configuration. If generation fails the planner labels its suggestions as templates.
 
-## Try Goals in 2.1
+## Try Goals
 
 Open **Goals → Discover** and choose a template or the monthly challenge. Edit milestones, set your weekly commitment and optionally schedule the first week in Today. Under **My goals → More**, adjust the plan, add a personal reward, invite a partner or finish the goal. In **Achievements**, preview the information you want to share or export a card. Personal milestone updates no longer generate feed posts. Prior posts remain unchanged.
 
@@ -30,7 +36,7 @@ Open **Compete** to create a practice round with multiple goals. Pick dates, rev
 
 ## Get the current release
 
-Highfive 2.1.0 is on `main`. To try it from a fresh checkout, run the following commands before the quick test above.
+Highfive 2.2.0 is on `main`. To try it from a fresh checkout, run the following commands before the quick test above.
 
 ```sh
 git clone https://github.com/arden-q/highfive.git

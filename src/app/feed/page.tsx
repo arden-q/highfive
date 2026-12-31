@@ -12,8 +12,6 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase";
 
 import {
-  Bell,
-  Users,
   RotateCw,
   Hand,
   MessageCircle,
@@ -25,7 +23,7 @@ import {
   UserPlus,
   Trash2,
 } from "lucide-react";
-import HighfiveLogo from "@/components/HighfiveLogo";
+import {AppHeader} from "@/components/BottomNav";
 import "./feed.css";
 type Profile = {
   id: string;
@@ -546,17 +544,7 @@ export default function FeedPage() {
   );
   return (
     <main className="social">
-      <header className="brand-row">
-        <HighfiveLogo />
-        <div>
-          <Link href="/friends" aria-label="Friends">
-            <Users />
-          </Link>
-          <Link href="/activity" aria-label="Activity">
-            <Bell />
-          </Link>
-        </div>
-      </header>
+      <AppHeader/>
       <div className="f-line">
         <h1>Feed</h1>
         <button aria-label="Refresh feed" disabled={loading} onClick={loadFeed}>

@@ -1,4 +1,4 @@
-# Highfive 2.1 for iPhone
+# Highfive 2.2 for iPhone
 
 The existing authenticated planner and its owner-only Supabase RPCs must work before device syncing can be tested. See START-HERE.md for those prerequisites.
 

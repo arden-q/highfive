@@ -6,7 +6,7 @@ import BottomNav from "@/components/BottomNav";
 import InstallPrompt from "@/components/InstallPrompt";
 
 export const metadata: Metadata = {
-  title: "Highfive 2.1",
+  title: "Highfive 2.2",
   description: "Plan your day, write privately and follow through on goals with friends.",
   manifest: "/manifest.webmanifest",
 };
@@ -33,10 +33,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                if (localStorage.getItem('hf_theme') === 'light') {
+                if (localStorage.getItem('hf_theme') !== 'dark') {
                   document.documentElement.classList.add('light');
                 }
-              } catch (_) {}
+              } catch (_) { document.documentElement.classList.add('light') }
             `,
           }}
         />

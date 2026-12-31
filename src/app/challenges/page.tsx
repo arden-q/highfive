@@ -2,8 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import HighfiveLogo from "@/components/HighfiveLogo";
-import { Settings, UsersRound } from "lucide-react";
+import {AppHeader} from "@/components/BottomNav";
+
 import Link from "next/link";
 import { Flame, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
@@ -348,17 +348,7 @@ function ChallengesContent() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <header className="brand-row">
-          <HighfiveLogo />
-          <div>
-            <Link href="/friends" aria-label="Friends">
-              <UsersRound />
-            </Link>
-            <Link href="/settings" aria-label="Settings">
-              <Settings />
-            </Link>
-          </div>
-        </header>
+        <AppHeader/>
         <h1 className="text-[clamp(27px,8vw,34px)] mb-5">Competitions</h1>
         {error && (
           <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-3.5 text-sm text-[var(--hf-danger)]">

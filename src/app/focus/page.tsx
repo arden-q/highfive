@@ -57,10 +57,17 @@ function FocusTimerContent() {
     setCustomMinutes(initialMinutes);
     setBreakMinutes(5);
     setSecondsLeft(initialMinutes * 60);
-    setIsRunning(false);
+    let auto=false;
+    try{
+      const when=Number(sessionStorage.getItem("hf_start_focus"));
+      sessionStorage.removeItem("hf_start_focus");
+      auto=Date.now()-when>=0&&Date.now()-when<15000;
+    }catch{ /* Timer remains available for manual starts. */ }
+    setIsRunning(auto);
+    if(auto)void setLiveFocusStatus(new Date(Date.now()+initialMinutes*60000).toISOString(),"Deep focus");
     setProofSaved(false);
     setTabWarning(false);
-  }, [initialMinutes, goalId]);
+  }, [initialMinutes, goalId,setLiveFocusStatus]);
 
   useEffect(() => {
     const saved = localStorage.getItem("highfive_focus_sessions");
