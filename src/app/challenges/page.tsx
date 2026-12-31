@@ -449,6 +449,13 @@ function ChallengesContent() {
     }
   }
 
+  const otherGroups = groups.filter(
+    (g) => g.challenge_id !== activeChallengeId,
+  );
+  const activeGroup = groups.find(
+    (g) => g.challenge_id === activeChallengeId,
+  );
+
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
@@ -466,24 +473,19 @@ function ChallengesContent() {
           </p>
         )}
 
-        {groups.length > 0 && (
+        {otherGroups.length > 0 && (
           <section className="mb-5">
             <h2 className="mb-2.5 text-sm font-semibold text-hf-secondary">
-              Your groups ({groups.length})
+              Other groups ({otherGroups.length})
             </h2>
             <div className="space-y-2">
-              {groups.map((g) => {
-                const isSelected = activeChallengeId === g.challenge_id;
+              {otherGroups.map((g) => {
                 const memberCount = countsByGroup[g.challenge_id] ?? 1;
 
                 return (
                   <div
                     key={g.challenge_id}
-                    className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition ${
-                      isSelected
-                        ? "border-hf-primary bg-hf-surface"
-                        : "border-hf-border bg-hf-card hover:bg-hf-surface"
-                    }`}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-hf-border bg-hf-card px-4 py-3 transition hover:bg-hf-surface"
                   >
                     <button
                       type="button"
@@ -503,13 +505,9 @@ function ChallengesContent() {
                       <button
                         type="button"
                         onClick={() => void loadChallenge(g.challenge_id)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          isSelected
-                            ? "bg-hf-primary text-white"
-                            : "bg-hf-surface text-hf-primary"
-                        }`}
+                        className="rounded-full bg-hf-surface px-3 py-1 text-xs font-semibold text-hf-primary"
                       >
-                        {isSelected ? "Viewing" : "Open"}
+                        Open
                       </button>
 
                       <button
@@ -533,15 +531,26 @@ function ChallengesContent() {
           <section className="rounded-3xl border border-hf-border bg-hf-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-hf-text">
-                Group board ({entries.length})
+                {activeGroup?.title || "Group board"} ({entries.length})
               </h2>
-              <button
-                type="button"
-                onClick={() => void copyInviteLink()}
-                className="rounded-full bg-hf-surface px-3.5 py-1.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
-              >
-                Copy invite link
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void copyInviteLink()}
+                  className="rounded-full bg-hf-surface px-3.5 py-1.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
+                >
+                  Copy invite link
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete active group"
+                  disabled={busyGroupId === activeChallengeId}
+                  onClick={() => void removeGroupChallenge(activeChallengeId)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-hf-secondary hover:bg-[var(--hf-danger-bg)] hover:text-[var(--hf-danger)] disabled:opacity-40"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <p className="mt-1 text-[11px] text-hf-secondary">
               Code: {activeChallengeId}
