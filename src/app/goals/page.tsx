@@ -9,14 +9,7 @@ import { addActions } from "@/components/journey/plans";
 import { initial, key, type State } from "@/components/daily/model";
 import { syncDevice } from "@/components/daily/device";
 import "@/components/journey/journey.css";
-import {
-  Plus,
-  Settings,
-  ArrowUpRight,
-  Compass,
-  Trophy,
-  Target,
-} from "lucide-react";
+import { Plus, Settings, Compass, Trophy, Target } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { compressImageFile } from "@/lib/compressImage";
 import PersonalGoalModal from "@/components/PersonalGoalModal";
@@ -242,7 +235,18 @@ export default function Home() {
     }
 
     if (goalsResult.error) setError(goalsResult.error.message);
-    else setGoals((goalsResult.data || []) as Goal[]);
+    // Group membership rows belong to Compete. Standalone proof goals stay actionable here.
+    else
+      setGoals(
+        (goalsResult.data || []).filter(
+          (row) =>
+            !(
+              row.goal_type === "competition" &&
+              row.challenge_id &&
+              row.detail === "Group challenge"
+            ),
+        ) as Goal[],
+      );
 
     if (checkinsResult.error) setError(checkinsResult.error.message);
     else setCheckins((checkinsResult.data || []) as Checkin[]);
@@ -434,7 +438,7 @@ export default function Home() {
       }
     }
     requestAnimationFrame(() => window.scrollTo(0, 0));
-    select(payload.goalType === "personal" ? "My goals" : "Competitions");
+    select("My goals");
     setShowForm(false);
     setSaving(false);
   }
@@ -815,11 +819,7 @@ export default function Home() {
   }
 
   const shown = goals.filter((g) =>
-    tab === "Achievements"
-      ? g.is_completed
-      : tab === "Competitions"
-        ? g.goal_type === "competition"
-        : !g.is_completed && g.goal_type === "personal",
+    tab === "Achievements" ? g.is_completed : !g.is_completed,
   );
   if (tab === "Achievements")
     shown.sort((a, b) =>
@@ -848,20 +848,18 @@ export default function Home() {
         </header>
 
         <div className="j-tabs" aria-label="Goal views">
-          {["My goals", "Discover", "Competitions", "Achievements"].map(
-            (name) => (
-              <button
-                key={name}
-                aria-pressed={tab === name}
-                onClick={() => {
-                  select(name);
-                  notify("");
-                }}
-              >
-                {name}
-              </button>
-            ),
-          )}
+          {["My goals", "Discover", "Achievements"].map((name) => (
+            <button
+              key={name}
+              aria-pressed={tab === name}
+              onClick={() => {
+                select(name);
+                notify("");
+              }}
+            >
+              {name}
+            </button>
+          ))}
         </div>
         {notice && (
           <p className="j-status" role="status">
@@ -972,19 +970,6 @@ export default function Home() {
                 <PartnerList actions={partners} />
               </>
             )}
-            {tab === "Competitions" && (
-              <div className="j-feature">
-                <span>Team up</span>
-                <h2>Make a group commitment</h2>
-                <p>
-                  Choose your dates and goals, show proof, then vote on each
-                  commitment.
-                </p>
-                <Link href="/challenges">
-                  Open competitions <ArrowUpRight size={17} />
-                </Link>
-              </div>
-            )}
             {tab === "Achievements" && (
               <div className="j-feature">
                 <Trophy />
@@ -1004,23 +989,17 @@ export default function Home() {
                   <h3>
                     {tab === "My goals"
                       ? "What would you like to achieve?"
-                      : tab === "Achievements"
-                        ? "Your first finish belongs here"
-                        : "No competition goals yet"}
+                      : "Your first finish belongs here"}
                   </h3>
                   <p>
                     {tab === "My goals"
                       ? "Start from a template or write your own goal."
-                      : tab === "Achievements"
-                        ? "Use More → Finish goal when you reach your outcome."
-                        : "Create a group or join a friend to get started."}
+                      : "Use More → Finish goal when you reach your outcome."}
                   </p>
-                  {tab !== "Competitions" && (
-                    <button onClick={() => select("Discover")}>
-                      <Compass size={18} />
-                      Discover goals
-                    </button>
-                  )}
+                  <button onClick={() => select("Discover")}>
+                    <Compass size={18} />
+                    Discover goals
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-4">

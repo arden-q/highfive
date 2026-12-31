@@ -12,9 +12,15 @@ with sync_playwright() as p:
  def nav(t):page.get_by_role("link",name=t,exact=True).first.click()
  page.goto(Path('preview/index.html').resolve().as_uri()+"#/goals")
  try:
+  page.locator(".j-tabs").wait_for()
+  assert page.locator(".j-tabs button").all_inner_texts()==["My goals","Discover","Achievements"]
+  nav("Compete")
+  page.wait_for_url("**#/challenges")
+  nav("Goals")
   click("Discover")
   for w in [320,375,393,430]:
    page.set_viewport_size({"width":w,"height":852})
+   assert len(set(page.locator(".j-tabs button").evaluate_all("buttons=>buttons.map(b=>b.offsetTop)")))==1
    assert page.evaluate("document.body.scrollWidth<=innerWidth")
   page.screenshot(path="../discover21.png")
   click("Score 1500 on the SAT")

@@ -458,13 +458,6 @@ body:has(.j-sheet[open]) {
   margin-block: 6px;
 }
 @media (max-width: 370px) {
-  .j-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .j-tabs button {
-    font-size: 13px;
-  }
   .j-next {
     display: flex;
     flex-direction: column;
