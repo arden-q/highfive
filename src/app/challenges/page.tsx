@@ -2,8 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {AppHeader} from "@/components/BottomNav";
-
+import { AppHeader } from "@/components/BottomNav";
 import Link from "next/link";
 import { Flame, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase";
@@ -17,6 +16,11 @@ type LeaderboardRow = {
   streak: number;
   totalCheckins: number;
   isMe: boolean;
+};
+
+type GroupItem = {
+  title: string;
+  challenge_id: string;
 };
 
 type ChallengeGoal = {
@@ -61,9 +65,7 @@ function ChallengesContent() {
   const joinId = searchParams.get("join");
 
   const [userId, setUserId] = useState<string | null>(null);
-  const [groups, saveGroups] = useState<
-    { title: string; challenge_id: string }[]
-  >([]);
+  const [groups, setGroups] = useState<GroupItem[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
   const [title, setTitle] = useState("");
   const [joinCode, setJoinCode] = useState(joinId || "");
@@ -75,6 +77,13 @@ function ChallengesContent() {
   const [loadingEntries, setLoadingEntries] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const upsertGroup = useCallback((group: GroupItem) => {
+    setGroups((prev) => {
+      const filtered = prev.filter((g) => g.challenge_id !== group.challenge_id);
+      return [group, ...filtered];
+    });
+  }, []);
 
   const loadLeaderboard = useCallback(async () => {
     setLoadingBoard(true);
@@ -119,8 +128,11 @@ function ChallengesContent() {
         .in("user_id", memberIds),
     ]);
 
-    if (profilesRes.error) setError(profilesRes.error.message);
-    if (checkinsRes.error) setError(checkinsRes.error.message);
+    if (profilesRes.error || checkinsRes.error) {
+      setError(profilesRes.error?.message || checkinsRes.error?.message || "");
+      setLoadingBoard(false);
+      return;
+    }
 
     const profileMap = new Map<
       string,
@@ -207,7 +219,11 @@ function ChallengesContent() {
 
       setEntries(
         rows.map((r) => ({
-          ...r,
+          id: r.id,
+          user_id: r.user_id,
+          title: r.title,
+          challenge_id: r.challenge_id || challengeId,
+          is_completed: Boolean(r.is_completed),
           display_name:
             profileMap.get(r.user_id)?.display_name ||
             profileMap.get(r.user_id)?.username ||
@@ -223,57 +239,58 @@ function ChallengesContent() {
   );
 
   useEffect(() => {
-    loadLeaderboard();
+    void loadLeaderboard();
   }, [loadLeaderboard]);
 
   useEffect(() => {
     if (!userId) return;
-    let valid = true;
+    let active = true;
+
     void (async () => {
       const { data } = await supabase
         .from("goals")
-        .select("title,challenge_id")
+        .select("title, challenge_id")
         .eq("user_id", userId)
         .eq("goal_type", "competition")
         .not("challenge_id", "is", null)
         .order("created_at", { ascending: false });
-      if (!valid || !data) return;
-      const list = Array.from(
-        new Map(data.map((g) => [g.challenge_id, g])).values(),
+
+      if (!active || !data) return;
+
+      const uniqueGroups = Array.from(
+        new Map(
+          data
+            .filter((g): g is { title: string; challenge_id: string } =>
+              Boolean(g.challenge_id),
+            )
+            .map((g) => [g.challenge_id, { title: g.title, challenge_id: g.challenge_id }]),
+        ).values(),
       );
-      saveGroups(list);
-      if (!activeChallengeId && list.length) {
-        void loadChallenge(list[0].challenge_id);
-      } else if (
-        activeChallengeId &&
-        list.some((g) => g.challenge_id === activeChallengeId) &&
-        !entries.length &&
-        !loadingEntries
-      ) {
-        void loadChallenge(activeChallengeId);
+
+      setGroups(uniqueGroups);
+
+      const targetId = activeChallengeId || uniqueGroups[0]?.challenge_id || null;
+      if (targetId) {
+        void loadChallenge(targetId);
       }
     })();
+
     return () => {
-      valid = false;
+      active = false;
     };
-  }, [
-    userId,
-    activeChallengeId,
-    entries.length,
-    loadingEntries,
-    loadChallenge,
-    supabase,
-  ]);
+  }, [userId, activeChallengeId, loadChallenge, supabase]);
 
   async function createGroupChallenge() {
     if (!userId || !title.trim()) return;
     setError("");
     setMessage("");
 
+    const trimmedTitle = title.trim();
     const newChallengeId = crypto.randomUUID();
+
     const { error: insErr } = await supabase.from("goals").insert({
       user_id: userId,
-      title: title.trim(),
+      title: trimmedTitle,
       detail: "Group challenge",
       category: "Personal",
       goal_type: "competition",
@@ -288,6 +305,7 @@ function ChallengesContent() {
 
     setTitle("");
     setJoinCode(newChallengeId);
+    upsertGroup({ title: trimmedTitle, challenge_id: newChallengeId });
     setMessage("Group challenge created! Share the invite link with friends.");
     await loadChallenge(newChallengeId);
   }
@@ -298,10 +316,12 @@ function ChallengesContent() {
     setMessage("");
 
     const code = joinCode.trim();
-    if (groups.some((g) => g.challenge_id === code)) {
+    const existingGroup = groups.find((g) => g.challenge_id === code);
+    if (existingGroup) {
       await loadChallenge(code);
       return;
     }
+
     const { data: existing } = await supabase
       .from("goals")
       .select("id, title")
@@ -326,30 +346,38 @@ function ChallengesContent() {
       return;
     }
 
+    upsertGroup({ title: challengeTitle, challenge_id: code });
     setMessage("Joined the group. Open a round to lock your goals.");
     await loadChallenge(code);
   }
 
-  function copyInviteLink() {
-    if (!activeChallengeId) return;
+  async function copyInviteLink() {
+    if (!activeChallengeId || typeof window === "undefined") return;
     const origin =
-      location.protocol === "capacitor:"
+      window.location.protocol === "capacitor:"
         ? process.env.NEXT_PUBLIC_SITE_URL
         : window.location.origin;
+
     if (!origin) {
       setMessage("Share this challenge code: " + activeChallengeId);
       return;
     }
+
     const url = `${origin}/challenges?join=${activeChallengeId}`;
-    navigator.clipboard.writeText(url);
-    setMessage("Invite link copied!");
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage("Invite link copied!");
+    } catch {
+      setMessage("Share this link: " + url);
+    }
   }
 
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-8 pb-24 text-hf-text">
       <div className="mx-auto max-w-2xl">
-        <AppHeader/>
-        <h1 className="text-[clamp(27px,8vw,34px)] mb-5">Competitions</h1>
+        <AppHeader />
+        <h1 className="mb-5 text-[clamp(27px,8vw,34px)]">Competitions</h1>
+
         {error && (
           <p className="mb-4 rounded-2xl border border-hf-border bg-[var(--hf-danger-bg)] p-3.5 text-sm text-[var(--hf-danger)]">
             {error}
@@ -387,7 +415,7 @@ function ChallengesContent() {
               </h2>
               <button
                 type="button"
-                onClick={copyInviteLink}
+                onClick={() => void copyInviteLink()}
                 className="rounded-full bg-hf-surface px-3.5 py-1.5 text-xs font-semibold text-hf-primary hover:bg-hf-surface-hover"
               >
                 Copy invite link
@@ -453,12 +481,8 @@ function ChallengesContent() {
           </section>
         )}
 
-        <details
-          className="my-5"
-          key={groups.length ? "joined" : "first"}
-          open={groups.length === 0}
-        >
-          <summary className="mb-3 font-semibold text-hf-primary">
+        <details className="my-5" open={groups.length === 0}>
+          <summary className="mb-3 cursor-pointer font-semibold text-hf-primary">
             Create or join a group
           </summary>
           <section className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
@@ -480,7 +504,7 @@ function ChallengesContent() {
               />
               <button
                 type="button"
-                onClick={createGroupChallenge}
+                onClick={() => void createGroupChallenge()}
                 disabled={!title.trim() || !userId}
                 className="rounded-xl bg-hf-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
               >
@@ -502,7 +526,7 @@ function ChallengesContent() {
               />
               <button
                 type="button"
-                onClick={joinGroupChallenge}
+                onClick={() => void joinGroupChallenge()}
                 disabled={!joinCode.trim() || !userId}
                 className="rounded-xl bg-hf-surface px-4 py-2.5 text-sm font-semibold text-hf-deep hover:bg-hf-surface-hover disabled:opacity-50"
               >
@@ -513,7 +537,7 @@ function ChallengesContent() {
         </details>
 
         <details>
-          <summary className="mb-3 text-hf-secondary">
+          <summary className="mb-3 cursor-pointer text-hf-secondary">
             Friends’ activity
           </summary>
           <section className="mb-6 rounded-3xl border border-hf-border bg-hf-card p-5">
