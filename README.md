@@ -14,27 +14,20 @@ open preview/index.html
 
 Open **Compete** to create a practice round with multiple goals. Pick dates, review and lock, submit a note or photo/video for each goal or mark it missed, vote on each simulated peer goal, and inspect results. This demo does not invite real friends, store uploads or evaluate evidence. Simulated peer votes are preset. Avoid real private content here.
 
-## GitHub
+## Get the current release
 
-This revision is based on arden-q/highfive at commit 613b5b232cddc8bb3830f20270f0b654512670ba. If you already have a clean checkout of this exact revision, use the companion patch from your Downloads folder instead of copying files one by one.
-
-```sh
-git status --short
-git rev-parse HEAD
-git switch -c highfive-2
-git apply --check ~/Downloads/Highfive-2.patch
-git apply --index ~/Downloads/Highfive-2.patch
-git diff --cached --stat
-```
-
-If the status shows local edits or the patch check fails, stop and reconcile the changes first. After the staging and build checks, review the diff before committing. These are optional manual publication commands:
+Highfive 2.0.0 is on `main`. To try it from a fresh checkout, run the following commands before the quick test above.
 
 ```sh
-git commit -m "Add daily planning, private journal, multi-goal competitions and iOS"
-git push -u origin highfive-2
+git clone https://github.com/arden-q/highfive.git
+cd highfive
 ```
 
-Open a pull request for review. The ZIP is the entire updated source tree. If using it instead, copy its contents into a new branch at the repository root, including hidden files. Do not put the ZIP or an extra nested folder into GitHub. Do not commit credentials, dependencies or generated build output.
+If you already have a clean checkout, run `git switch main` followed by `git pull --ff-only origin main`. Save any local edits first.
+
+## Test reminders and the Lock Screen
+
+Open **Today** and tap the bell to preview the controls. The browser demo uses fictional tasks and resets when reloaded. For actual alerts and the widget, follow the [iPhone setup and test guide](IOS-REMINDERS.md). Task names are hidden by default.
 
 ## Connected web and iOS
 
