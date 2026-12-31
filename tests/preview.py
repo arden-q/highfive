@@ -8,8 +8,8 @@ with sync_playwright() as p:
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(Path('preview/index.html').resolve().as_uri())
- assert page.title()=="Highfive 2.0"
- page.get_by_text("2.0",exact=True).first.wait_for()
+ assert page.title()=="Highfive 2.1"
+ page.get_by_text("2.1",exact=True).first.wait_for()
  def click(t):page.get_by_text(t,exact=True).first.click()
  for w in [320,375,393,430]:
   page.set_viewport_size({'width':w,'height':852})
@@ -58,7 +58,7 @@ with sync_playwright() as p:
  click('Done')
  page.get_by_role('link',name='Today',exact=True).click()
  page.get_by_role('link',name='Settings').click()
- click('What’s new in Highfive 2.0')
+ click('What’s new in Highfive 2.1')
  page.get_by_text("On iPhone.",exact=True).wait_for()
  page.get_by_text('Light Mode',exact=True).first.click()
  page.get_by_role('link',name='Today',exact=True).click()

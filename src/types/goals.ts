@@ -15,6 +15,7 @@ export type Goal = {
   title: string;
   detail: string;
   is_completed: boolean;
+  completed_at?: string|null;
   category: string | null;
   target_date: string | null;
   goal_type: GoalType;

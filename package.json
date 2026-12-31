@@ -1,6 +1,6 @@
 {
   "name": "highfive",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,7 +9,7 @@
     "lint": "eslint",
     "preview": "vite build --config mobile/vite.config.mjs --mode demo",
     "ios": "vite build --config mobile/vite.config.mjs && cap sync ios",
-    "test": "tsc --noEmit && node tests/permissions.mjs && node tests/review.mjs && node tests/multi.mjs && node tests/reminders.mjs"
+    "test": "tsc --noEmit && node tests/permissions.mjs && node tests/review.mjs && node tests/multi.mjs && node tests/reminders.mjs && node tests/partners.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.7.2",

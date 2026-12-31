@@ -37,7 +37,7 @@ export default function HighfiveLogo({
       {showWordmark && (
         <span className="inline-flex items-center gap-1.5 text-xl font-bold tracking-tight text-hf-text">
           highfive
-          <span className="hf-version">2.0</span>
+          <span className="hf-version">2.1</span>
         </span>
       )}
     </span>

@@ -130,7 +130,7 @@ export default function PersonalGoalModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#060b14]/70 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-[#060b14]/70 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div

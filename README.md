@@ -1,6 +1,12 @@
-# Highfive 2.0
+# Highfive 2.1
 
 One repository for the Next.js web app, Capacitor iOS app, and an offline interactive demo. The demo resets on reload. Connected mode uses your existing Highfive Supabase project.
+
+## Try Goals in 2.1
+
+Open **Goals → Discover** and choose a template or the monthly challenge. Edit milestones, set your weekly commitment and optionally schedule the first week in Today. Under **My goals → More**, adjust the plan, add a personal reward, invite a partner or finish the goal. In **Achievements**, preview the information you want to share or export a card. Personal milestone updates no longer generate feed posts. Prior posts remain unchanged.
+
+The planner stores private before and after thumbnails, reflections, rewards and future messages. A future message is hidden in the interface until completion. It is not encrypted or time-locked. See [setup notes](START-HERE.md) for the optional partner and AI integrations.
 
 ## Quick test on a Mac
 
@@ -16,7 +22,7 @@ Open **Compete** to create a practice round with multiple goals. Pick dates, rev
 
 ## Get the current release
 
-Highfive 2.0.0 is on `main`. To try it from a fresh checkout, run the following commands before the quick test above.
+Highfive 2.1.0 is on `main`. To try it from a fresh checkout, run the following commands before the quick test above.
 
 ```sh
 git clone https://github.com/arden-q/highfive.git

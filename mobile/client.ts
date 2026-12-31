@@ -1,3 +1,4 @@
+import { previewDB } from "./demoGoals";
 import { sessionChanged } from "@/components/daily/device";
 import { createClient as connect } from "@supabase/supabase-js";
 import { Capacitor, registerPlugin } from "@capacitor/core";
@@ -38,6 +39,8 @@ const client = connect(
   },
 );
 export function createClient() {
+  if (process.env.HF_DEMO === "true" && location.hash.startsWith("#/goals"))
+    return previewDB as unknown as typeof client;
   return client;
 }
 if (Capacitor.getPlatform() === "ios")

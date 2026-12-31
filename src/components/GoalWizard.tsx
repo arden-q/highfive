@@ -1,5 +1,14 @@
 "use client";
 
+import { PlanDraft } from "./journey/PlanDraft";
+import {
+  schedule,
+  starter,
+  type Template,
+  type Action,
+  type Keepsake,
+} from "./journey/plans";
+import { key, shift } from "./daily/model";
 import { useState } from "react";
 import { MEASUREMENT_OPTIONS, MeasurementType } from "@/types/goals";
 
@@ -25,9 +34,14 @@ export type WizardGoalPayload = {
   minutesPerSession: number | null;
   preferredDays: string[];
   targetDate: string | null;
+  actions: Action[];
+  keepsake: Keepsake;
 };
 
 type Props = {
+  seed?: Template & { end?: string };
+  failure?: string;
+  plannerReady: boolean;
   today: string | null;
   saving: boolean;
   onCancel: () => void;
@@ -44,25 +58,40 @@ const STEP_LABELS = [
 
 export default function GoalWizard({
   today,
+  seed,
+  failure,
+  plannerReady,
   saving,
   onCancel,
   onSubmit,
 }: Props) {
   const [step, setStep] = useState(0);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(seed?.title || "");
   const [goalType, setGoalType] = useState<"personal" | "competition">(
-    "personal"
+    "personal",
   );
-  const [category, setCategory] = useState("Personal");
+  const [category, setCategory] = useState(seed?.category || "Personal");
   const [whyItMatters, setWhyItMatters] = useState("");
-  const [measurementType, setMeasurementType] =
-    useState<MeasurementType>("learning");
-  const [milestones, setMilestones] = useState<string[]>([]);
+  const [measurementType, setMeasurementType] = useState<MeasurementType>(
+    seed?.kind || "milestones",
+  );
+  const [milestones, setMilestones] = useState<string[]>(
+    seed?.milestones || [],
+  );
   const [milestoneInput, setMilestoneInput] = useState("");
-  const [weeklyCommitment, setWeeklyCommitment] = useState<string>("3");
+  const [weeklyCommitment, setWeeklyCommitment] = useState<string>(
+    String(seed?.weekly || 3),
+  );
   const [minutesPerSession, setMinutesPerSession] = useState<string>("25");
   const [preferredDays, setPreferredDays] = useState<string[]>([]);
-  const [targetDate, setTargetDate] = useState("");
+  const [targetDate, setTargetDate] = useState(
+    seed?.end || (seed ? shift(today || key(), seed.weeks * 7) : ""),
+  );
+  const [keepsake, remember] = useState<Keepsake>({});
+  const [suggested, propose] = useState(seed?.actions || []);
+  const [actions, plan] = useState<Action[]>([]);
+  const [include, choose] = useState(false);
+  const personal = goalType === "personal";
 
   function addMilestone() {
     const trimmed = milestoneInput.trim();
@@ -72,12 +101,28 @@ export default function GoalWizard({
   }
 
   function toggleDay(day: string) {
+    plan([]);
     setPreferredDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
     );
   }
 
   function next() {
+    if (step === 3 && personal && !actions.length) {
+      const picks = suggested.length
+        ? suggested
+        : milestones.length
+          ? milestones
+          : starter(title).actions;
+      plan(
+        schedule(
+          picks,
+          preferredDays,
+          Number(weeklyCommitment),
+          today || key(),
+        ).filter((x) => !targetDate || x.day <= targetDate),
+      );
+    }
     if (step < 4) setStep(step + 1);
   }
 
@@ -95,6 +140,11 @@ export default function GoalWizard({
 
     await onSubmit({
       title: title.trim(),
+      actions:
+        personal && include && plannerReady
+          ? actions.filter((x) => x.title.trim() && x.day)
+          : [],
+      keepsake: personal && plannerReady ? keepsake : {},
       goalType,
       category,
       whyItMatters: whyItMatters.trim(),
@@ -113,10 +163,10 @@ export default function GoalWizard({
   const progressPercent = ((step + 1) / STEP_LABELS.length) * 100;
 
   return (
-    <div className="fixed inset-0 z-50 flex h-dvh w-full max-w-[100vw] flex-col overflow-hidden bg-hf-bg text-hf-text sm:items-center sm:justify-center sm:bg-black/50 sm:p-4 sm:backdrop-blur-xs">
+    <div className="fixed inset-0 z-[80] flex h-dvh w-full max-w-[100vw] flex-col overflow-hidden bg-hf-bg text-hf-text sm:items-center sm:justify-center sm:bg-black/50 sm:p-4 sm:backdrop-blur-xs">
       <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-hf-bg sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:flex-initial sm:rounded-3xl sm:border sm:border-hf-border sm:bg-hf-card sm:shadow-xl">
         {/* Top bar + Progress indicator */}
-        <div className="shrink-0 px-5 pt-5 pb-3 sm:px-7 sm:pt-6">
+        <div className="shrink-0 px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 sm:px-7 sm:pt-6">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-hf-primary">
               Step {step + 1} of {STEP_LABELS.length}
@@ -153,7 +203,12 @@ export default function GoalWizard({
 
               <input
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  plan([]);
+                  propose([]);
+                  choose(false);
+                }}
                 placeholder="e.g., Learn 5 guitar songs, Read 3 books"
                 autoFocus
                 className="w-full min-w-0 max-w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-4 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
@@ -208,6 +263,19 @@ export default function GoalWizard({
             </div>
           )}
 
+          {step === 0 && personal && title.trim() && (
+            <PlanDraft
+              key={title}
+              title={title}
+              apply={(draft) => {
+                setMilestones(draft.milestones);
+                propose(draft.actions);
+                setWeeklyCommitment(String(draft.actions.length));
+                plan([]);
+                setStep(1);
+              }}
+            />
+          )}
           {step === 1 && (
             <div className="space-y-5">
               <div>
@@ -230,6 +298,21 @@ export default function GoalWizard({
             </div>
           )}
 
+          {step === 1 && personal && plannerReady && (
+            <div className="j-tools">
+              <label>
+                My starting point
+                <input
+                  maxLength={180}
+                  placeholder="Where am I today?"
+                  value={keepsake.before || ""}
+                  onChange={(e) =>
+                    remember({ ...keepsake, before: e.target.value })
+                  }
+                />
+              </label>
+            </div>
+          )}
           {step === 2 && (
             <div className="space-y-5">
               <div>
@@ -276,7 +359,7 @@ export default function GoalWizard({
                     }}
                     placeholder={
                       MEASUREMENT_OPTIONS.find(
-                        (m) => m.value === measurementType
+                        (m) => m.value === measurementType,
                       )?.placeholder || "e.g., Chapter 1"
                     }
                     className="min-w-0 flex-1 rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
@@ -308,7 +391,7 @@ export default function GoalWizard({
                           type="button"
                           onClick={() =>
                             setMilestones((prev) =>
-                              prev.filter((_, i) => i !== idx)
+                              prev.filter((_, i) => i !== idx),
                             )
                           }
                           className="shrink-0 text-lg text-hf-secondary hover:text-[var(--hf-danger)]"
@@ -344,7 +427,10 @@ export default function GoalWizard({
                     min={1}
                     max={7}
                     value={weeklyCommitment}
-                    onChange={(e) => setWeeklyCommitment(e.target.value)}
+                    onChange={(e) => {
+                      plan([]);
+                      setWeeklyCommitment(e.target.value);
+                    }}
                     placeholder="e.g. 4"
                     className="w-full min-w-0 max-w-full rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-base text-hf-text placeholder:text-hf-secondary outline-none focus:border-hf-primary"
                   />
@@ -398,13 +484,106 @@ export default function GoalWizard({
                   type="date"
                   value={targetDate}
                   min={today || undefined}
-                  onChange={(e) => setTargetDate(e.target.value)}
+                  onChange={(e) => {
+                    plan([]);
+                    setTargetDate(e.target.value);
+                  }}
                   className="block w-full min-w-0 max-w-full appearance-none rounded-2xl border border-hf-border bg-hf-surface px-4 py-3 text-base text-hf-text outline-none focus:border-hf-primary"
                 />
               </div>
             </div>
           )}
 
+          {step === 4 && personal && plannerReady && (
+            <div className="j-tools">
+              <h2>How will you celebrate?</h2>
+              <label>
+                Personal reward
+                <input
+                  maxLength={160}
+                  placeholder="A day trip with friends"
+                  value={keepsake.reward || ""}
+                  onChange={(e) =>
+                    remember({ ...keepsake, reward: e.target.value })
+                  }
+                />
+              </label>
+              <label>
+                Private message to my future self
+                <textarea
+                  maxLength={1200}
+                  placeholder="Reveal this when I finish…"
+                  value={keepsake.letter || ""}
+                  onChange={(e) =>
+                    remember({ ...keepsake, letter: e.target.value })
+                  }
+                />
+              </label>
+              <div className="j-preview">
+                <label className="j-check">
+                  <input
+                    type="checkbox"
+                    checked={include}
+                    onChange={(e) => choose(e.target.checked)}
+                  />
+                  Add first-week actions to my planner
+                </label>
+                <p>
+                  Review the dates and edit any action. Tasks start unscheduled
+                  within each day.
+                </p>
+                {actions.map((a, i) => (
+                  <div key={i} className="j-action">
+                    <input
+                      aria-label={"Action " + (i + 1)}
+                      value={a.title}
+                      maxLength={180}
+                      onChange={(e) =>
+                        plan(
+                          actions.map((v, j) =>
+                            i === j ? { ...v, title: e.target.value } : v,
+                          ),
+                        )
+                      }
+                    />
+                    <div>
+                      <input
+                        type="date"
+                        aria-label={"Action date " + (i + 1)}
+                        min={today || key()}
+                        value={a.day}
+                        onChange={(e) =>
+                          plan(
+                            actions.map((v, j) =>
+                              i === j ? { ...v, day: e.target.value } : v,
+                            ),
+                          )
+                        }
+                      />
+                      <button
+                        onClick={() => plan(actions.filter((_, j) => j !== i))}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <button
+                  onClick={() =>
+                    plan([...actions, { day: today || key(), title: "" }])
+                  }
+                >
+                  + Add action
+                </button>
+              </div>
+            </div>
+          )}
+          {step === 4 && personal && !plannerReady && (
+            <p role="status">
+              Planner unavailable. You can still save this goal and add rewards
+              and tasks later.
+            </p>
+          )}
           {step === 4 && (
             <div className="space-y-4">
               <div>
@@ -424,9 +603,7 @@ export default function GoalWizard({
                       : "Personal goal"}{" "}
                     · {category}
                   </p>
-                  <p className="mt-1 text-lg font-bold text-hf-text">
-                    {title}
-                  </p>
+                  <p className="mt-1 text-lg font-bold text-hf-text">{title}</p>
                 </div>
 
                 {whyItMatters && (
@@ -471,6 +648,11 @@ export default function GoalWizard({
           )}
         </div>
 
+        {failure && (
+          <p className="px-5 py-2 text-sm text-red-400" role="alert">
+            {failure}
+          </p>
+        )}
         {/* Bottom Sticky Buttons (Back / Skip / Continue / Create) */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-hf-border bg-hf-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:px-7 sm:py-4">
           {step > 0 ? (
@@ -509,7 +691,17 @@ export default function GoalWizard({
               <button
                 type="button"
                 onClick={handleFinish}
-                disabled={saving || !title.trim()}
+                disabled={
+                  saving ||
+                  !title.trim() ||
+                  (personal &&
+                    include &&
+                    (!actions.length ||
+                      actions.some(
+                        (x) =>
+                          !x.title.trim() || !x.day || x.day < (today || key()),
+                      )))
+                }
                 className="rounded-full bg-hf-primary px-6 py-3 text-sm font-semibold text-white hover:bg-hf-primary-hover disabled:opacity-50"
               >
                 {saving ? "Creating..." : "Create goal"}

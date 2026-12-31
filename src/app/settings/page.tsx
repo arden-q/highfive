@@ -30,7 +30,7 @@ export default function SettingsPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
             <p className="mt-1 text-sm text-hf-secondary">
-              Highfive 2.0
+              Highfive 2.1
             </p>
           </div>
           <Link
@@ -47,8 +47,9 @@ export default function SettingsPage() {
           <p className="mt-1 text-sm text-hf-secondary">Choose alert times and what to show on your iPhone.</p>
         </Link>
         <details className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
-          <summary className="cursor-pointer font-semibold">What’s new in Highfive 2.0</summary>
+          <summary className="cursor-pointer font-semibold">What’s new in Highfive 2.1</summary>
           <div className="mt-4 space-y-4 text-sm leading-6 text-hf-secondary">
+            <p><b className="text-hf-text">Goals.</b> Choose a template in Discover, plan your first week, invite a partner and unlock a private letter when you finish.</p>
             <p><b className="text-hf-text">Today.</b> Star your priorities, schedule time and move unfinished tasks to another day.</p>
             <p><b className="text-hf-text">Journal.</b> Write a private note or reflect on completed goals during your daily review.</p>
             <p><b className="text-hf-text">Compete.</b> Pick a date range, lock in several goals and submit proof for each one before voting.</p>

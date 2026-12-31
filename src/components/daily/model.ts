@@ -25,6 +25,7 @@ export type Entry = {
   review: boolean;
 };
 export type State = {
+  keepsakes?: Record<string,import("../journey/plans").Keepsake>;
   items: Item[];
   goals: Goal[];
   notes: Entry[];

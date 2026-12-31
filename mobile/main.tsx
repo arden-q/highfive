@@ -1,6 +1,6 @@
 import CompetitionDemo from "./CompetitionDemo";
 import { createRoot } from "react-dom/client";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, type ComponentType } from "react";
 import "@fontsource-variable/geist";
 import "@/app/globals.css";
 import BottomNav from "@/components/BottomNav";
@@ -20,7 +20,7 @@ import Member from "@/app/profile/[id]/page";
 import Settings from "@/app/settings/page";
 import Signup from "@/app/signup/page";
 import App from "@/components/daily/App";
-import { initial, key } from "@/components/daily/model";
+import { readSample, writeSample } from "./demoGoals";
 const routes: Record<string, ComponentType> = {
   "/today": Today,
   "/journal": Journal,
@@ -70,7 +70,7 @@ document.addEventListener("click", (e) => {
 function Shell() {
   const path = usePathname(),
     route = useRoute();
-  const [sample, setSample] = useState(() => initial(key(), demo));
+
   const Screen = path.startsWith("/profile/") ? Member : routes[path] || Today;
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -90,40 +90,17 @@ function Shell() {
         key={path}
         journal={path === "/journal"}
         initial={{
-          ...sample,
+          ...readSample(),
           light: document.documentElement.classList.contains("light"),
         }}
-        save={async (data) => setSample(data)}
+        save={async (data) => writeSample(data)}
       />
     );
   else if (demo && ["/challenges", "/feed"].includes(path)) content = null;
-  else if (demo && path === "/goals")
-    content = (
-      <main className="mx-auto max-w-lg p-6">
-        <h1 className="text-3xl font-bold">Goals</h1>
-        <a
-          href="#/challenges"
-          className="block text-hf-primary font-semibold mt-4"
-        >
-          Open competitions →
-        </a>
-        {sample.goals.map((g) => (
-          <section className="mt-5 rounded-3xl bg-hf-card p-5" key={g.id}>
-            <h2 className="text-xl font-bold">{g.title}</h2>
-            {g.steps.map((x) => (
-              <p key={x.title} className="mt-3 text-hf-secondary">
-                {x.done ? "✓" : "○"} {x.title}
-              </p>
-            ))}
-            <p className="mt-4 text-hf-primary">
-              {sample.items.filter((x) => x.goal === g.id && x.done).length}{" "}
-              actions complete
-            </p>
-          </section>
-        ))}
-      </main>
-    );
-  else if (demo && !["/focus", "/settings", "/privacy"].includes(path))
+  else if (
+    demo &&
+    !["/goals", "/focus", "/settings", "/privacy"].includes(path)
+  )
     content = (
       <main className="mx-auto max-w-lg p-6">
         <h1 className="text-3xl font-bold">Community</h1>

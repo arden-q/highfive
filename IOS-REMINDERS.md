@@ -1,6 +1,6 @@
-# Highfive 2.0 for iPhone
+# Highfive 2.1 for iPhone
 
-This change set targets arden-q/highfive at a8903433ea78b949fefa09891e70a661ffdd7a04. No database migration is included. The existing authenticated planner and its owner-only Supabase RPCs must work before device syncing can be tested. See START-HERE.md for those prerequisites.
+The existing authenticated planner and its owner-only Supabase RPCs must work before device syncing can be tested. See START-HERE.md for those prerequisites.
 
 ## Build on a Mac
 
