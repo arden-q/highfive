@@ -48,6 +48,25 @@ import {
 } from "./model";
 
 import "./style.css";
+import {
+  SlidersHorizontal,
+  List,
+  ChartNoAxesGantt,
+  CalendarClock as Reschedule,
+} from "lucide-react";
+import {
+  layout,
+  Blocks,
+  Customize,
+  Greeting,
+  Progress,
+  Habits,
+  HabitEditor,
+  basicHabits,
+  GardenPreview,
+  Timeline,
+  Community,
+} from "./Dashboard";
 const prompts = [
   "What’s on your mind?",
   "What went well today?",
@@ -141,11 +160,15 @@ function Sheet({
 }
 export default function App({
   owner = "",
+  name = "",
+  garden,
   initial,
   save,
   journal = false,
 }: {
   owner?: string;
+  name?: string;
+  garden?: { completed: number; growing: number };
   initial: State;
   save: (s: State) => Promise<void>;
   journal?: boolean;
@@ -265,15 +288,24 @@ export default function App({
       close();
     }
   }
+  const [moment, refresh] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => refresh(new Date()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const prefs = layout(s.dashboard);
+  const habits = s.habits ?? basicHabits;
+  const blooms = s.goals.filter((g) => g.completed).length;
   const days = week(day),
     all = s.items.filter((x) => x.day === day).sort(order),
     tasks = all.filter((x) => !x.event),
     done = tasks.filter((x) => x.done),
     open = tasks.filter((x) => !x.done),
-    priority =
-      open.find((x) => x.star) ??
-      open.find((x) => x.priority === "High") ??
-      open[0],
+    priority = prefs.hidden.includes("priority")
+      ? undefined
+      : (open.find((x) => x.star) ??
+        open.find((x) => x.priority === "High") ??
+        open[0]),
     queue = open
       .filter((x) => x !== priority)
       .sort((a, b) => Number(b.star) - Number(a.star)),
@@ -287,8 +319,7 @@ export default function App({
           b.event ? b.day + "T" + b.time : b.due,
         ),
       ),
-    entries = s.notes.filter((n) => n.day === day),
-    pct = tasks.length ? (done.length / tasks.length) * 100 : 0;
+    entries = s.notes.filter((n) => n.day === day);
   const replace = (t: Item) =>
     update({ items: [...s.items.filter((x) => x.id !== t.id), t] });
   function move(x: Item, d: string) {
@@ -442,66 +473,54 @@ export default function App({
         <AppHeader reminders={() => show("device")} />
         {error ||
           (status === "Saving…" && <small role="status">Saving…</small>)}
-        <div className="between day-heading">
-          <div>
-            <h1>
-              {tab === "Today" && day !== today
-                ? fmt(day, { weekday: "long" })
-                : tab}
-            </h1>
+        {tab === "Today" ? (
+          <div className="db-header">
+            <Greeting now={moment} date={day} name={name} />
             <button className="date" onClick={() => show("date")}>
-              {fmt(
-                day,
-                day === today
-                  ? { weekday: "long", month: "short", day: "numeric" }
-                  : { month: "long", day: "numeric", year: "numeric" },
-              )}
+              {fmt(day, { weekday: "short", month: "short", day: "numeric" })}
+              <CalendarDays />
+            </button>
+            <button
+              aria-label="Customize Today"
+              className="db-settings"
+              onClick={() => show("layout")}
+            >
+              <SlidersHorizontal />
+            </button>
+          </div>
+        ) : (
+          <div className="between day-heading">
+            <h1>{tab}</h1>
+            <button className="date" onClick={() => show("date")}>
+              {fmt(day, { month: "long", day: "numeric", year: "numeric" })}
               <CalendarDays />
             </button>
           </div>
-          {tab === "Today" && (
-            <button
-              className="progress-ring"
-              aria-label={`Review day · ${done.length} of ${tasks.length} tasks complete`}
-              title="Review day"
-              onClick={() => show("review")}
-            >
-              <svg viewBox="0 0 64 64" aria-hidden="true">
-                <circle cx="32" cy="32" r="28" />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="28"
-                  pathLength="100"
-                  strokeDasharray={pct + " 100"}
-                />
-              </svg>
-              <span>
-                {done.length}/{tasks.length}
-              </span>
-            </button>
-          )}
-        </div>
+        )}
         {["Today", "Plan"].includes(tab) && (
           <>
-            <div className="week">
-              {days.map((d) => (
-                <button
-                  key={d}
-                  aria-pressed={d === day}
-                  className={d === day ? "active" : ""}
-                  onClick={() => pick(d)}
-                >
-                  <span>{fmt(d, { weekday: "short" })}</span>
-                  <b>{Number(d.slice(-2))}</b>
-                  <i
-                    className={
-                      s.items.some((x) => x.day === d && !x.done) ? "mark" : ""
-                    }
-                  />
-                </button>
-              ))}
-            </div>
+            {tab === "Plan" && (
+              <div className="week">
+                {days.map((d) => (
+                  <button
+                    key={d}
+                    aria-pressed={d === day}
+                    className={d === day ? "active" : ""}
+                    onClick={() => pick(d)}
+                  >
+                    <span>{fmt(d, { weekday: "short" })}</span>
+                    <b>{Number(d.slice(-2))}</b>
+                    <i
+                      className={
+                        s.items.some((x) => x.day === d && !x.done)
+                          ? "mark"
+                          : ""
+                      }
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
             {tab === "Plan" && (
               <div className="shortcuts">
                 <button onClick={() => go("Today")}>
@@ -520,134 +539,275 @@ export default function App({
             )}
             {tab === "Today" ? (
               <>
-                {priority && (
-                  <section className="priority-panel">
-                    <svg
-                      className="contours"
-                      aria-hidden="true"
-                      viewBox="0 0 200 160"
-                      preserveAspectRatio="none"
-                    >
-                      {[0, 1, 2, 3, 4, 5].map((i) => (
-                        <path
-                          key={i}
-                          d="M-20 180 C20 98 90 158 109 77 S179 33 211 -10"
-                          transform={`translate(${i * 12} ${i * 9})`}
-                        />
-                      ))}
-                    </svg>
-                    <div className="between">
-                      <span>
-                        {priority.star || priority.priority === "High"
-                          ? "Top priority"
-                          : "Next task"}
-                      </span>
-                      <button
-                        aria-label={"Prioritize " + priority.title}
-                        aria-pressed={priority.star}
-                        onClick={() => star(priority)}
-                      >
-                        <Star fill={priority.star ? "currentColor" : "none"} />
-                      </button>
-                    </div>
-                    <button
-                      className="priority-name"
-                      onClick={() => edit(priority)}
-                    >
-                      {priority.title}
-                    </button>
-                    <div className="priority-time">
-                      {priority.time ? clock(priority.time) : "Anytime"}
-                      {priority.minutes > 0
-                        ? " · " + priority.minutes + " min"
-                        : ""}
-                    </div>
-                    <div className="priority-actions">
-                      <Link
-                        href={
-                          "/focus?minutes=" +
-                          (priority.minutes || 25) +
-                          (priority.goal
-                            ? "&goalId=" + encodeURIComponent(priority.goal)
-                            : "")
-                        }
-                        onClick={() => {
-                          try {
-                            sessionStorage.setItem(
-                              "hf_start_focus",
-                              String(Date.now()),
-                            );
-                          } catch {}
-                        }}
-                      >
-                        <Play fill="currentColor" />
-                        Start focus
-                      </Link>
-                      <button
-                        aria-label={"Complete " + priority.title}
-                        onClick={() => tick(priority)}
-                      >
-                        <Check />
-                        Done
-                      </button>
-                    </div>
-                  </section>
-                )}
-                <div className="between next-head">
-                  <h3>Up next</h3>
-                  <div className="row">
+                {prefs.hidden.includes("schedule") && (
+                  <div className="between">
                     <button onClick={() => go("Plan")}>
                       <CalendarDays />
                       Plan
                     </button>
-                    <button
-                      aria-label="Add task"
-                      onClick={() => edit(blank(day))}
-                    >
+                    <button className="new" onClick={() => edit(blank(day))}>
                       <Plus />
+                      Add task
                     </button>
                   </div>
-                </div>
-                {left.length > 0 && (
-                  <details>
-                    <summary>
-                      {left.length} unfinished from earlier days
-                    </summary>
-                    {left.map((x) => row(x, "carry"))}
-                  </details>
                 )}
-                <div className="day-list">
-                  {queue.map((x) => row(x, "queue"))}
-                  {!queue.length && (
-                    <button className="action" onClick={() => edit(blank(day))}>
-                      {!tasks.length ? <Sunrise /> : <Plus />}
-                      {!tasks.length
-                        ? "Add your first task"
-                        : priority
-                          ? "Add another task"
-                          : "All done · Add a task"}
-                    </button>
-                  )}
-                  {done.length > 0 && (
-                    <details>
-                      <summary>
-                        Completed <em>{done.length}</em>
-                        <ChevronRight />
-                      </summary>
-                      {done.map((x) => row(x))}
-                    </details>
-                  )}
-                </div>
-                {section("Events & deadlines", up.slice(0, 4), "up")}
-                <button className="card action" onClick={() => show("review")}>
-                  <CheckCheck />
-                  Review day
-                  <ChevronRight />
-                </button>
-                <button className="card action" onClick={() => write()}>
-                  <NotebookPen />
-                  What’s on your mind?
-                  <ChevronRight />
+                <Blocks
+                  settings={prefs}
+                  parts={{
+                    week: (
+                      <div className="week">
+                        {days.map((d) => (
+                          <button
+                            key={d}
+                            aria-pressed={d === day}
+                            className={d === day ? "active" : ""}
+                            onClick={() => pick(d)}
+                          >
+                            <span>{fmt(d, { weekday: "short" })}</span>
+                            <b>{Number(d.slice(-2))}</b>
+                            <i
+                              className={
+                                s.items.some((x) => x.day === d && !x.done)
+                                  ? "mark"
+                                  : ""
+                              }
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    ),
+                    progress: (
+                      <Progress
+                        owner={owner}
+                        day={day}
+                        s={s}
+                        target={prefs.focusTarget}
+                        review={() => show("review")}
+                      />
+                    ),
+                    priority: priority && (
+                      <section className="priority-panel">
+                        <svg
+                          className="contours"
+                          aria-hidden="true"
+                          viewBox="0 0 200 160"
+                          preserveAspectRatio="none"
+                        >
+                          {[0, 1, 2, 3, 4, 5].map((i) => (
+                            <path
+                              key={i}
+                              d="M-20 180 C20 98 90 158 109 77 S179 33 211 -10"
+                              transform={`translate(${i * 12} ${i * 9})`}
+                            />
+                          ))}
+                        </svg>
+                        <div className="between">
+                          <span>
+                            {priority.star || priority.priority === "High"
+                              ? "Top priority"
+                              : "Next task"}
+                          </span>
+                          <button
+                            aria-label={"Prioritize " + priority.title}
+                            aria-pressed={priority.star}
+                            onClick={() => star(priority)}
+                          >
+                            <Star
+                              fill={priority.star ? "currentColor" : "none"}
+                            />
+                          </button>
+                        </div>
+                        <button
+                          className="priority-name"
+                          onClick={() => edit(priority)}
+                        >
+                          {priority.title}
+                        </button>
+                        <div className="priority-time">
+                          {priority.time ? clock(priority.time) : "Anytime"}
+                          {priority.minutes > 0
+                            ? " · " + priority.minutes + " min"
+                            : ""}
+                        </div>
+                        {priority.goal &&
+                          s.goals.some((g) => g.id === priority.goal) && (
+                            <Link className="db-linked" href="/goals">
+                              <Target />
+                              {
+                                s.goals.find((g) => g.id === priority.goal)
+                                  ?.title
+                              }
+                            </Link>
+                          )}
+                        <div className="priority-actions">
+                          <Link
+                            href={
+                              "/focus?minutes=" +
+                              (priority.minutes || 25) +
+                              (priority.goal
+                                ? "&goalId=" + encodeURIComponent(priority.goal)
+                                : "")
+                            }
+                            onClick={() => {
+                              try {
+                                sessionStorage.setItem(
+                                  "hf_start_focus",
+                                  String(Date.now()),
+                                );
+                              } catch {}
+                            }}
+                          >
+                            <Play fill="currentColor" />
+                            Start focus
+                          </Link>
+                          <button
+                            aria-label={"Complete " + priority.title}
+                            onClick={() => tick(priority)}
+                          >
+                            <Check />
+                            Done
+                          </button>
+                          <button
+                            aria-label="Reschedule priority"
+                            onClick={() => show("move")}
+                          >
+                            <Reschedule />
+                          </button>
+                        </div>
+                      </section>
+                    ),
+                    schedule: (
+                      <>
+                        {" "}
+                        <div className="between next-head">
+                          <h3>{prefs.timeline ? "Schedule" : "Up next"}</h3>
+                          <div className="row">
+                            <button onClick={() => go("Plan")}>
+                              <CalendarDays />
+                              Plan
+                            </button>
+                            <button
+                              aria-label="Add task"
+                              onClick={() => edit(blank(day))}
+                            >
+                              <Plus />
+                            </button>
+                          </div>
+                        </div>
+                        {left.length > 0 && (
+                          <details>
+                            <summary>
+                              {left.length} unfinished from earlier days
+                            </summary>
+                            {left.map((x) => row(x, "carry"))}
+                          </details>
+                        )}
+                        <div className="db-toggle">
+                          <button
+                            aria-pressed={!prefs.timeline}
+                            onClick={() =>
+                              update({
+                                dashboard: { ...prefs, timeline: false },
+                              })
+                            }
+                          >
+                            <List />
+                            List
+                          </button>
+                          <button
+                            aria-pressed={!!prefs.timeline}
+                            onClick={() =>
+                              update({
+                                dashboard: { ...prefs, timeline: true },
+                              })
+                            }
+                          >
+                            <ChartNoAxesGantt />
+                            Timeline
+                          </button>
+                        </div>
+                        {prefs.timeline ? (
+                          <Timeline
+                            day={day}
+                            all={all}
+                            now={moment}
+                            edit={edit}
+                            tick={tick}
+                          />
+                        ) : (
+                          <div className="day-list">
+                            {queue.map((x) => row(x, "queue"))}
+                            {!queue.length && (
+                              <button
+                                className="action"
+                                onClick={() => edit(blank(day))}
+                              >
+                                {!tasks.length ? <Sunrise /> : <Plus />}
+                                {!tasks.length
+                                  ? "Add your first task"
+                                  : priority
+                                    ? "Add another task"
+                                    : "All done · Add a task"}
+                              </button>
+                            )}
+                            {done.length > 0 && (
+                              <details>
+                                <summary>
+                                  Completed <em>{done.length}</em>
+                                  <ChevronRight />
+                                </summary>
+                                {done.map((x) => row(x))}
+                              </details>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    ),
+                    habits: (
+                      <Habits
+                        day={day}
+                        habits={habits}
+                        manage={() => show("habits")}
+                        change={(v) => update({ habits: v })}
+                      />
+                    ),
+                    garden: (
+                      <GardenPreview
+                        {...(garden ?? {
+                          completed: blooms,
+                          growing: s.goals.length - blooms,
+                        })}
+                      />
+                    ),
+                    upcoming: section(
+                      "Events & deadlines",
+                      up.slice(0, 4),
+                      "up",
+                    ),
+                    community: <Community owner={owner} />,
+                    reflection: (
+                      <>
+                        {" "}
+                        <button
+                          className="card action"
+                          onClick={() => show("review")}
+                        >
+                          <CheckCheck />
+                          Review day
+                          <ChevronRight />
+                        </button>
+                        <button className="card action" onClick={() => write()}>
+                          <NotebookPen />
+                          What’s on your mind?
+                          <ChevronRight />
+                        </button>
+                      </>
+                    ),
+                  }}
+                />
+                <button className="db-custom" onClick={() => show("layout")}>
+                  <SlidersHorizontal />
+                  Edit dashboard
                 </button>
               </>
             ) : (
@@ -808,6 +968,45 @@ export default function App({
         )}
       </main>
       {toast && <aside role="status">{toast}</aside>}
+      {sheet === "layout" && (
+        <Sheet title="Customize Today" close={close}>
+          <Customize
+            initial={prefs}
+            save={(dashboard) => {
+              update({ dashboard });
+              close();
+            }}
+          />
+        </Sheet>
+      )}
+      {sheet === "habits" && (
+        <Sheet title="Edit habits" close={close}>
+          <HabitEditor
+            initial={habits}
+            save={(habits) => {
+              update({ habits });
+              close();
+            }}
+          />
+        </Sheet>
+      )}
+      {sheet === "move" && priority && (
+        <Sheet title="Reschedule priority" close={close}>
+          <p>{priority.title}</p>
+          <button
+            className="primary"
+            onClick={() => {
+              move(priority, shift(day, 1));
+              close();
+            }}
+          >
+            Move to tomorrow
+          </button>
+          <button className="link" onClick={() => edit(priority)}>
+            Choose date and time
+          </button>
+        </Sheet>
+      )}
       {sheet === "device" && (
         <Sheet title="Reminders & Lock Screen" close={close}>
           {status === "Saved" ? (

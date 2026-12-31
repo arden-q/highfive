@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Highfive 2.2",
+    name: "Highfive 2.3",
     short_name: "Highfive",
     description: "Plan your day, write privately and follow through on goals with friends.",
     start_url: "/",

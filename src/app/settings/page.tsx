@@ -29,7 +29,7 @@ export default function SettingsPage() {
         <header className="mb-8 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-            <p className="mt-1 text-sm text-hf-secondary">Highfive 2.2</p>
+            <p className="mt-1 text-sm text-hf-secondary">Highfive 2.3</p>
           </div>
           <Link
             href="/"
@@ -51,12 +51,13 @@ export default function SettingsPage() {
         </Link>
         <details className="mb-5 rounded-3xl border border-hf-border bg-hf-card p-5">
           <summary className="cursor-pointer font-semibold">
-            What’s new in Highfive 2.2
+            What’s new in Highfive 2.3
           </summary>
           <div className="mt-4 space-y-4 text-sm leading-6 text-hf-secondary">
             <p>
-              Sky blue highlights your priority and daily progress. Use the
-              profile icon for Focus, Friends, Activity, Profile and Settings.
+              Customize Today with habits, a timeline, progress rings and a
+              garden preview. Use the profile icon for Focus, Friends, Activity,
+              Profile and Settings.
             </p>
             <p>
               <b className="text-hf-text">Goals.</b> Choose a template in

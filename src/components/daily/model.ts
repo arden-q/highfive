@@ -16,7 +16,14 @@ export type Item = {
   repeat: string;
   origin?: string;
 };
-export type Goal = { id: string; title: string; steps: Step[]; weekly: number };
+export type Goal = {
+  completed?: boolean;
+  checkins?: string[];
+  id: string;
+  title: string;
+  steps: Step[];
+  weekly: number;
+};
 export type Entry = {
   id: string;
   day: string;
@@ -24,8 +31,17 @@ export type Entry = {
   stamp: number;
   review: boolean;
 };
+export type Habit = { id: string; title: string; icon: string; days: string[] };
+export type Layout = {
+  order: string[];
+  hidden: string[];
+  focusTarget: number;
+  timeline?: boolean;
+};
 export type State = {
-  keepsakes?: Record<string,import("../journey/plans").Keepsake>;
+  dashboard?: Layout;
+  habits?: Habit[];
+  keepsakes?: Record<string, import("../journey/plans").Keepsake>;
   items: Item[];
   goals: Goal[];
   notes: Entry[];

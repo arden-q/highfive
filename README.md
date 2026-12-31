@@ -1,6 +1,12 @@
-# Highfive 2.2
+# Highfive 2.3
 
 One repository for the Next.js web app, Capacitor iOS app, and an offline interactive demo. The demo resets on reload. Connected mode uses your existing Highfive Supabase project.
+
+## What changed in 2.3
+
+Today combines a week picker, top priority, list or timeline, editable habits, and shortcuts to the existing garden, competitions, feed and private journal. Use the sliders beside the greeting to reorder or hide sections and adjust the daily focus target (60 minutes by default). Habits and layout save with your private planner. No new migration is required for this release.
+
+The rings show completed tasks, minutes from new completed focus sessions on this device, and personal goals with a check-in or completed linked task on the chosen date. Checking off a Journal habit never reads or shares an entry.
 
 ## What changed in 2.2
 
@@ -34,7 +40,7 @@ Open **Compete** to create a practice round with multiple goals. Pick dates, rev
 
 ## Get the current release
 
-Highfive 2.2.0 is on `main`. To try it from a fresh checkout, run the following commands before the quick test above.
+Highfive 2.3.0 is on `main`. To try it from a fresh checkout, run the following commands before the quick test above.
 
 ```sh
 git clone https://github.com/arden-q/highfive.git

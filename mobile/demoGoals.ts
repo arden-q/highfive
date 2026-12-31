@@ -82,6 +82,10 @@ export function readSample(): State {
       .map((g) => ({
         id: String(g.id),
         title: String(g.title),
+        completed: Boolean(g.is_completed),
+        checkins: tables.goal_checkins
+          .filter((c) => c.goal_id === g.id)
+          .map((c) => String(c.checkin_date)),
         weekly: Number(g.weekly_commitment),
         steps: tables.goal_milestones
           .filter((m) => m.goal_id === g.id)

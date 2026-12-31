@@ -23,7 +23,7 @@ import {
   MilestoneStatus,
   Proof,
 } from "@/types/goals";
-import {AppHeader} from "@/components/BottomNav";
+import { AppHeader } from "@/components/BottomNav";
 
 function getLocalDate(date: Date) {
   const year = date.getFullYear();
@@ -283,6 +283,10 @@ export default function Home() {
   }, [supabase]);
 
   useEffect(() => {
+    const query = new URLSearchParams(
+      window.location.hash.split("?")[1] || window.location.search,
+    );
+    if (query.get("view") === "garden") select("Achievements");
     setToday(getLocalDate(new Date()));
     loadDashboard();
   }, [loadDashboard]);
@@ -831,7 +835,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-hf-bg px-5 py-7 pb-24 text-hf-text">
       <div className="mx-auto max-w-3xl">
-        <AppHeader/>
+        <AppHeader />
         <h1 className="goal-title">Goals</h1>
         <div className="j-tabs" aria-label="Goal views">
           {["My goals", "Discover", "Achievements"].map((name) => (

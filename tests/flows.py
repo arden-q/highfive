@@ -19,7 +19,7 @@ def intercept(r):
  if req.method=='OPTIONS':r.fulfill(status=204,headers=headers);return
  if path=='/auth/v1/user':body=user
  elif path.endswith('/hf_read_daily'):body=state
- elif path.endswith('/goals'):body=[dict(id='g',title='Learn piano',weekly_commitment=2,user_id=user['id'],challenge_id='test-group')]
+ elif path.endswith('/goals'):body=[dict(id='g',title='Learn piano',goal_type='personal',weekly_commitment=2,user_id=user['id'],challenge_id='test-group')]
  elif path.split('/')[-1] in fixtures:
   table=path.split('/')[-1]
   body=fixtures[table]
@@ -67,6 +67,17 @@ with sync_playwright() as p:
   page.context.add_cookies([dict(name="sb-placeholder-auth-token",value="base64-"+encode(session),url=base)])
  page.goto(base+"/today" if base else Path('dist/index.html').resolve().as_uri())
  try:
+  btn('Water')
+  saved()
+  btn('Customize Today')
+  btn('Move Daily habits up')
+  page.get_by_label('Daily focus target').select_option('90')
+  btn('Save layout')
+  saved()
+  page.reload()
+  assert page.get_by_role('button',name='Water',exact=True).get_attribute('aria-pressed')=='true'
+  assert state['plan']['dashboard']['focusTarget']==90
+  assert state['plan']['dashboard']['order'][3]=='habits'
   btn('Add task')
   page.get_by_placeholder('What needs doing?').fill('Play scales')
   txt('Goal, deadline & repeat')

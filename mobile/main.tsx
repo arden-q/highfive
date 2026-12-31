@@ -89,6 +89,7 @@ function Shell() {
       <App
         key={path}
         journal={path === "/journal"}
+        name="Alex"
         initial={{
           ...readSample(),
           light: document.documentElement.classList.contains("light"),

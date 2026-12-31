@@ -8,7 +8,7 @@ with sync_playwright() as p:
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(Path('preview/index.html').resolve().as_uri())
- assert page.title()=="Highfive 2.2"
+ assert page.title()=="Highfive 2.3"
  page.locator('.hf.light').wait_for()
  assert page.locator('nav a').all_inner_texts()==['Today','Goals','Feed','Compete','Journal']
  def click(t):page.get_by_text(t,exact=True).first.click()
@@ -26,6 +26,36 @@ with sync_playwright() as p:
   page.get_by_role('button',name='Add task',exact=True).click()
   assert page.locator('dialog[open]').evaluate('d=>d.scrollWidth<=d.clientWidth')
   page.get_by_role('button',name='Close').click()
+ click('Timeline')
+ page.locator('.db-now').wait_for()
+ assert page.locator('.db-gap').count()>0
+ click('List')
+ click('Edit habits')
+ page.get_by_label('Habit name').fill('Stretch')
+ click('Save habits')
+ click('Stretch')
+ def checked():return page.get_by_role('button',name='Stretch',exact=True).get_attribute('aria-pressed')
+ assert checked()=='true'
+ today=page.locator('.week .active span').inner_text()
+ page.locator('.week button:not(.active)').first.click()
+ assert checked()=='false'
+ page.locator('.week button').filter(has_text=today.splitlines()[-1]).first.click()
+ assert checked()=='true'
+ def customize():page.get_by_role('button',name='Customize Today').click()
+ customize()
+ page.get_by_label('Top priority',exact=True).uncheck()
+ click('Save layout')
+ assert page.locator('.day-list').get_by_text('Finish design presentation',exact=True).is_visible()
+ customize()
+ page.get_by_label('Tasks & timeline',exact=True).uncheck()
+ click('Save layout')
+ page.get_by_role('button',name='Add task',exact=True).wait_for()
+ customize()
+ click('Reset layout')
+ click('Save layout')
+ page.locator('.db-landscape').click()
+ page.get_by_role('button',name='Next plant').wait_for()
+ page.get_by_role('link',name='Today',exact=True).click()
  page.locator(".priority-name").click()
  page.get_by_role("button",name="Close").click()
  page.get_by_role("link",name="Start focus").click()
@@ -33,11 +63,11 @@ with sync_playwright() as p:
  page.get_by_role("link",name="Today",exact=True).click()
  page.get_by_role("button",name="Complete Finish design presentation").click()
  assert page.locator(".priority-name").inner_text()=="Study for biology quiz"
- assert page.locator(".progress-ring").inner_text()=="3/6"
+ assert page.locator(".db-rings button b").first.inner_text()=="3/6"
  page.locator(".day-list summary").click()
  page.get_by_role("button",name="Reopen Finish design presentation").click()
- assert page.locator(".progress-ring").inner_text()=="2/6"
- click('Journal')
+ assert page.locator(".db-rings button b").first.inner_text()=="2/6"
+ page.get_by_role("link",name="Journal",exact=True).click()
  click('Write a thought')
  page.get_by_label('Journal entry').fill('Private example')
  click('Done')
@@ -65,13 +95,13 @@ with sync_playwright() as p:
  click('Focus')
  click('Start')
  click('Pause')
- click('Journal')
+ page.get_by_role("link",name="Journal",exact=True).click()
  click('Private example')
  click('Done')
  page.get_by_role('link',name='Today',exact=True).click()
  page.get_by_role('button',name='More',exact=True).first.click()
  page.get_by_role('link',name='Settings').click()
- click('What’s new in Highfive 2.2')
+ click('What’s new in Highfive 2.3')
  page.get_by_text("On iPhone.",exact=True).wait_for()
  click('Dark Mode')
  page.reload()
@@ -79,5 +109,13 @@ with sync_playwright() as p:
  page.get_by_text('Light Mode',exact=True).first.click()
  page.get_by_role('link',name='Today',exact=True).click()
  page.wait_for_selector('.hf.light')
+ page.clock.install()
+ page.goto(Path("preview/index.html").resolve().as_uri()+"#/focus?minutes=1")
+ page.get_by_role("button",name="Start",exact=True).click()
+ page.get_by_role("button",name="Pause",exact=True).wait_for()
+ page.clock.run_for(62000)
+ page.get_by_text("Focus session complete.",exact=True).wait_for()
+ page.get_by_role("link",name="Today",exact=True).click()
+ assert "46m" in page.locator(".db-rings").inner_text()
  assert not errors,errors
  print('Preview passed at four widths, including theme, focus and journal navigation')

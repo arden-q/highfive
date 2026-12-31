@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { recordFocus } from "@/components/daily/focusLog";
 import { createClient } from "@/lib/supabase";
 
 type Mode = "focus" | "break";
@@ -29,8 +30,6 @@ function FocusTimerContent() {
   const [proofSaved, setProofSaved] = useState(false);
   const [tabWarning, setTabWarning] = useState(false);
 
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
   const activeMinutes = mode === "focus" ? customMinutes : breakMinutes;
   const duration = Math.max(1, activeMinutes * 60);
 
@@ -49,7 +48,7 @@ function FocusTimerContent() {
         })
         .eq("id", user.id);
     },
-    [supabase]
+    [supabase],
   );
 
   useEffect(() => {
@@ -57,17 +56,23 @@ function FocusTimerContent() {
     setCustomMinutes(initialMinutes);
     setBreakMinutes(5);
     setSecondsLeft(initialMinutes * 60);
-    let auto=false;
-    try{
-      const when=Number(sessionStorage.getItem("hf_start_focus"));
+    let auto = false;
+    try {
+      const when = Number(sessionStorage.getItem("hf_start_focus"));
       sessionStorage.removeItem("hf_start_focus");
-      auto=Date.now()-when>=0&&Date.now()-when<15000;
-    }catch{ /* Timer remains available for manual starts. */ }
+      auto = Date.now() - when >= 0 && Date.now() - when < 15000;
+    } catch {
+      /* Timer remains available for manual starts. */
+    }
     setIsRunning(auto);
-    if(auto)void setLiveFocusStatus(new Date(Date.now()+initialMinutes*60000).toISOString(),"Deep focus");
+    if (auto)
+      void setLiveFocusStatus(
+        new Date(Date.now() + initialMinutes * 60000).toISOString(),
+        "Deep focus",
+      );
     setProofSaved(false);
     setTabWarning(false);
-  }, [initialMinutes, goalId,setLiveFocusStatus]);
+  }, [initialMinutes, goalId, setLiveFocusStatus]);
 
   useEffect(() => {
     const saved = localStorage.getItem("highfive_focus_sessions");
@@ -97,57 +102,50 @@ function FocusTimerContent() {
   useEffect(() => {
     if (!isRunning) return;
 
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((previous) => {
-        if (previous <= 1) {
-          setIsRunning(false);
-          setLiveFocusStatus(null, null);
+    const timer = setInterval(
+      () => setSecondsLeft((v) => Math.max(0, v - 1)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [isRunning]);
 
-          if (intervalRef.current) {
-            clearInterval(intervalRef.current);
-            intervalRef.current = null;
-          }
-
-          if (mode === "focus") {
-            setSessions((count) => {
-              const next = count + 1;
-              localStorage.setItem("highfive_focus_sessions", String(next));
-              return next;
-            });
-
-            if (goalId) {
-              try {
-                const raw = localStorage.getItem("highfive_focus_proofs");
-                const existing = raw ? JSON.parse(raw) : {};
-                existing[goalId] = {
-                  minutes: customMinutes,
-                  completedAt: new Date().toISOString(),
-                };
-                localStorage.setItem(
-                  "highfive_focus_proofs",
-                  JSON.stringify(existing)
-                );
-                setProofSaved(true);
-              } catch {
-                // ignore storage errors
-              }
-            }
-          }
-
-          return 0;
-        }
-
-        return previous - 1;
+  useEffect(() => {
+    if (!isRunning || secondsLeft !== 0) return;
+    setIsRunning(false);
+    void setLiveFocusStatus(null, null);
+    if (mode !== "focus") return;
+    if (process.env.HF_DEMO === "true") recordFocus("", customMinutes);
+    else
+      void supabase.auth.getSession().then(({ data }) => {
+        if (data.session) recordFocus(data.session.user.id, customMinutes);
       });
-    }, 1000);
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+    setSessions((count) => count + 1);
+    try {
+      localStorage.setItem("highfive_focus_sessions", String(sessions + 1));
+      if (goalId) {
+        const existing = JSON.parse(
+          localStorage.getItem("highfive_focus_proofs") || "{}",
+        );
+        existing[goalId] = {
+          minutes: customMinutes,
+          completedAt: new Date().toISOString(),
+        };
+        localStorage.setItem("highfive_focus_proofs", JSON.stringify(existing));
+        setProofSaved(true);
       }
-    };
-  }, [isRunning, mode, goalId, customMinutes, setLiveFocusStatus]);
+    } catch {
+      /* Storage may be disabled */
+    }
+  }, [
+    isRunning,
+    secondsLeft,
+    mode,
+    goalId,
+    customMinutes,
+    sessions,
+    supabase,
+    setLiveFocusStatus,
+  ]);
 
   function toggleStartPause() {
     setTabWarning(false);
@@ -205,7 +203,8 @@ function FocusTimerContent() {
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
 
-  const progress = duration > 0 ? ((duration - secondsLeft) / duration) * 100 : 0;
+  const progress =
+    duration > 0 ? ((duration - secondsLeft) / duration) * 100 : 0;
   const presets = mode === "focus" ? FOCUS_PRESETS : BREAK_PRESETS;
   const currentMinutesForMode = mode === "focus" ? customMinutes : breakMinutes;
 
@@ -232,7 +231,9 @@ function FocusTimerContent() {
                 key={min}
                 type="button"
                 onClick={() =>
-                  mode === "focus" ? applyFocusMinutes(min) : applyBreakMinutes(min)
+                  mode === "focus"
+                    ? applyFocusMinutes(min)
+                    : applyBreakMinutes(min)
                 }
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                   currentMinutesForMode === min
@@ -259,7 +260,9 @@ function FocusTimerContent() {
                   }
                 }}
                 aria-label={
-                  mode === "focus" ? "Custom focus minutes" : "Custom break minutes"
+                  mode === "focus"
+                    ? "Custom focus minutes"
+                    : "Custom break minutes"
                 }
                 className="w-11 bg-transparent text-center text-xs font-semibold text-hf-text outline-none"
               />
@@ -332,7 +335,9 @@ function FocusTimerContent() {
               </p>
 
               <p className="mt-2 text-xs text-hf-secondary">
-                {mode === "focus" ? "Stay with this session" : "Step back and reset"}
+                {mode === "focus"
+                  ? "Stay with this session"
+                  : "Step back and reset"}
               </p>
             </div>
           </div>
