@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase";
@@ -16,24 +15,19 @@ type Ready = {
   initial: State;
   save: (data: State) => Promise<void>;
 };
-
 export default function PrivateDay({ journal = false }: { journal?: boolean }) {
   const [ready, setReady] = useState<Ready | null>(null);
   const [message, setMessage] = useState("Opening your day…");
   const [retry, again] = useState(0);
-
   useEffect(() => {
     const db = createClient();
-    let active = true;
-    let owner = "";
-    let generation = 0;
-
+    let active = true,
+      owner = "",
+      generation = 0;
     function clear(text: string) {
-      if (!active) return;
       setReady(null);
       setMessage(text);
     }
-
     async function open(id: string, run: number) {
       const current = () => active && generation === run && owner === id;
       try {
@@ -43,7 +37,6 @@ export default function PrivateDay({ journal = false }: { journal?: boolean }) {
           clear("Sign in to open your private planner.");
           return;
         }
-
         const [store, g, m, profile, checks] = await Promise.all([
           ownerStore((name, args) => db.rpc(name, args), id),
           db
@@ -64,15 +57,9 @@ export default function PrivateDay({ journal = false }: { journal?: boolean }) {
             .order("checkin_date", { ascending: false })
             .limit(1000),
         ]);
-
         if (!current()) return;
-        if (g.error) throw new Error("Goals unavailable");
-
-        const goalRows = g.data || [];
-        const milestoneRows = m.error ? [] : m.data || [];
-        const checkinRows = checks.error ? [] : checks.data || [];
-
-        const plants = goalRows.filter(
+        if (g.error || m.error) throw Error("Goals unavailable");
+        const plants = g.data.filter(
           (x) =>
             !(
               x.goal_type === "competition" &&
@@ -81,85 +68,69 @@ export default function PrivateDay({ journal = false }: { journal?: boolean }) {
             ),
         );
         const completed = plants.filter((x) => x.is_completed).length;
-
-        const goals = goalRows
+        const goals = g.data
           .filter((x) => x.goal_type === "personal")
           .map((x) => ({
             id: x.id,
             title: x.title,
             completed: !!x.is_completed,
-            checkins: checkinRows
+            checkins: (checks.data || [])
               .filter((c) => c.goal_id === x.id)
               .map((c) => c.checkin_date),
             weekly: x.weekly_commitment ?? 0,
-            steps: milestoneRows
+            steps: m.data
               .filter((y) => y.goal_id === x.id)
               .map((y) => ({ title: y.title, done: y.status === "completed" })),
           }));
-
         void syncDevice(id, store.initial.items);
-
         setReady({
           owner: id,
           name: profile.data?.[0]?.display_name?.trim().split(/\s+/)[0] || "",
-          garden: { completed, growing: Math.max(0, plants.length - completed) },
+          garden: { completed, growing: plants.length - completed },
           initial: {
             ...store.initial,
             goals,
-            light:
-              typeof document !== "undefined" &&
-              document.documentElement.classList.contains("light"),
+            light: document.documentElement.classList.contains("light"),
           },
           async save(state) {
-            if (owner !== id) throw new Error("Session changed");
+            if (owner !== id) throw Error("Session changed");
             await store.save({ ...state, goals: [], light: false });
             if (owner === id) void syncDevice(id, state.items);
           },
         });
       } catch {
-        if (current()) {
+        if (current())
           clear(
             "Couldn’t open your planner. Check your connection and the private planner database setup.",
           );
-        }
       }
     }
-
-    function applyUser(nextId: string) {
+    const {
+      data: { subscription },
+    } = db.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      if (!nextId) {
+      const next = session?.user.id ?? "";
+      if (!next) {
         owner = "";
         generation++;
         clear("Sign in to open your private planner.");
         return;
       }
-      if (nextId === owner) return;
-      owner = nextId;
+      if (next === owner) return;
+      owner = next;
       const run = ++generation;
       clear("Opening your day…");
-      void open(nextId, run);
-    }
-
-    void db.auth.getUser().then(({ data }) => {
-      if (active && data.user?.id) {
-        applyUser(data.user.id);
-      }
+      setTimeout(() => {
+        if (active && run === generation) void open(next, run);
+      }, 0);
     });
-
-    const {
-      data: { subscription },
-    } = db.auth.onAuthStateChange((_event, session) => {
-      applyUser(session?.user.id ?? "");
-    });
-
     return () => {
       active = false;
       generation++;
       subscription.unsubscribe();
     };
   }, [retry]);
-
-  if (ready) {
+  if (ready)
     return (
       <App
         key={ready.owner}
@@ -171,8 +142,6 @@ export default function PrivateDay({ journal = false }: { journal?: boolean }) {
         journal={journal}
       />
     );
-  }
-
   return (
     <main className="mx-auto mt-16 w-full max-w-md p-6 text-hf-text">
       <LockKeyhole className="text-hf-primary" />
