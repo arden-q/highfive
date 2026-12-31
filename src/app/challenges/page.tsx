@@ -12,7 +12,6 @@ import {
   Trash2,
   Trophy,
   Users,
-  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import MultiRound from "@/components/MultiRound";
@@ -584,18 +583,6 @@ function ChallengesContent() {
                       Minimize
                     </>
                   )}
-                </button>
-
-                <button
-                  type="button"
-                  aria-label="Close competition board"
-                  onClick={() => {
-                    setActiveChallengeId(null);
-                    setBoardMinimized(false);
-                  }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-hf-secondary hover:bg-hf-surface hover:text-hf-text"
-                >
-                  <X className="h-4 w-4" />
                 </button>
 
                 <button
